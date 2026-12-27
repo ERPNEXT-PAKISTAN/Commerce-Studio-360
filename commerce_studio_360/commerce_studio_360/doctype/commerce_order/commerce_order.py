@@ -95,7 +95,7 @@ class CommerceOrder(Document):
 		if self.items:
 			from commerce_studio_360.matching import resolve
 			for row in self.items:
-				if not row.item_code:
+				if not row.item_code and not self.flags.bulk_item_rows:
 					row.item_code = resolve(self.customer, row, self.store, self.marketplace)
 			from commerce_studio_360.pricing import apply_rates
 			apply_rates(self)

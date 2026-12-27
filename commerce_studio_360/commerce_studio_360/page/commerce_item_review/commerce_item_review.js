@@ -22,6 +22,42 @@ frappe.pages['commerce-item-review'].on_page_load = wrapper => {
     const sku=l=>[['External',l.external_sku],['Seller',l.seller_sku],['Contribution SKU',l.contribution_sku],['Attributes',l.attributes],['Barcode',l.barcode]].filter(a=>a[1]).map(([title,val])=>`<small>${title}</small>${esc(val)}`).join('')||'—';
     const matched=(i,l)=>(i?.barcodes||[]).filter(b=>[l.barcode,l.external_sku,l.seller_sku,l.contribution_sku,l.attributes,l.variant,l.product_name].includes(b));
     const erp=(i,l)=>i?`<b>${link('Item',i.name)}</b><div>${esc(i.item_name)}</div><small>${esc(i.item_group)} · ${esc(i.stock_uom)}</small>${(i.barcodes||[]).map(b=>matched(i,l).includes(b)?'<strong>Matched barcode · '+esc(b)+'</strong>':'<small>ERP barcode · '+esc(b)+'</small>').join('')}`:'—';
+    const eligible=({doc:d,line:l})=>d.import_batch&&d.customer&&!d.warning&&!l.locked&&!l.item_code&&l.qty>0&&['Needs Identity Review','Needs Review','Needs SKU Mapping'].includes(d.status);
+    const key=({doc:d,line:l})=>JSON.stringify([d.import_batch,d.customer,d.marketplace,d.store,l.seller_sku,l.external_sku,l.barcode,l.contribution_sku,l.attributes,l.variant,l.product_name]);
+    const group=e=>eligible(e)&&(e.line.seller_sku||e.line.external_sku||e.line.barcode)?visible.filter(r=>eligible(r)&&key(e)===key(r)):[];
+    const suggestions=$('<button class="btn btn-primary btn-sm">Preview suggestions</button>').insertBefore(root.find('.ir-grid')).click(()=>{
+        const entries=visible.filter(e=>eligible(e)&&e.line.suggested);
+        if(!entries.length)return frappe.msgprint('No eligible suggestions. Rows with warnings require individual review.');
+        if(new Set(entries.map(e=>e.doc.import_batch)).size>1)return frappe.msgprint('Choose one batch first.');
+        previewBulk(entries,'suggested','');
+    });
+    async function previewBulk(entries,mode,code){
+        if(entries.length>100)return frappe.msgprint('Filter to 100 or fewer rows first.');
+        const source=new Map(entries.map(e=>[e.line.name,e]));
+        const selection=entries.map(({doc:d,line:l})=>({order:d.name,row:l.name,modified:d.modified}));
+        const args={batch:entries[0].doc.import_batch,mode,code};
+        const run=async (rows,apply)=>(await frappe.call({method:'commerce_studio_360.bulk_items.process',args:{...args,selection:rows,apply},freeze:true})).message;
+        const proposed=await run(selection,0);
+        const dlg=new frappe.ui.Dialog({title:'Verify selected items · '+args.batch,size:'extra-large',fields:[{fieldtype:'HTML',fieldname:'rows'}],
+            primary_action_label:'Save & verify selected',primary_action:async()=>{
+                const chosen=proposed.filter((r,i)=>panel.find('tbody input').eq(i).prop('checked'));
+                if(!chosen.length)return frappe.msgprint('Select at least one row.');
+                dlg.disable_primary_action();
+                try{
+                    await run(chosen,1);dlg.hide();await load();
+                    frappe.show_alert({indicator:'green',message:chosen.length+' items verified. Check rates and order identity before approval.'});
+                }finally{dlg.enable_primary_action()}
+            }});
+        const panel=dlg.fields_dict.rows.$wrapper;
+        panel.html('<p>Only checked rows will change. Missing rates require review before approval. No orders will be approved or posted.</p><div style="max-height:55vh;overflow:auto"><table class="table"><thead><tr><th><input type="checkbox" aria-label="Select all rows"></th><th>Order / Customer</th><th>Source</th><th>Qty</th><th>ERPNext Item</th><th>Wholesale</th></tr></thead><tbody></tbody></table></div>');
+        for(const r of proposed){
+            const {doc:d,line:l}=source.get(r.row);
+            $('<tr>').html(`<td><input type="checkbox" aria-label="Select ${esc(r.order)} row ${esc(l.idx)}"></td><td>${esc(r.order)}<br>${esc(d.customer)}<br>${esc(d.tracking_number)}</td><td>${esc(l.product_name)}<br>${esc(l.seller_sku||l.external_sku||l.barcode)} · ${esc(l.variant)} ${esc(l.attributes)}</td><td>${esc(r.qty)} ${esc(r.unit)}</td><td>${esc(r.target)}<br>${esc(r.item_name)}</td><td>${r.rate>0?esc(r.rate):'<strong class="text-warning">Missing rate</strong>'}<br>${esc(r.price_list)}</td>`).appendTo(panel.find('tbody'));
+        }
+        panel.find('thead input').change(function(){panel.find('tbody input').prop('checked',this.checked)});
+        panel.find('tbody input').change(()=>panel.find('thead input').prop('checked',!panel.find('tbody input:not(:checked)').length));
+        dlg.show();
+    }
     function draw(){
         const q=search.val().toLowerCase().trim();
         visible=rows.filter(({doc,line})=>(!q||JSON.stringify([doc,line]).toLowerCase().includes(q))&&
@@ -31,6 +67,7 @@ frappe.pages['commerce-item-review'].on_page_load = wrapper => {
             ['Units',visible.reduce((t,r)=>t+Number(r.line.qty||0),0)],['Missing ERP item',count(l=>!l.item_code)],
             ['Verified',count(l=>match(l)==='Verified')],['Missing rate',count(l=>l.item_code&&!Number(l.wholesale_rate))]];
         root.find('.ir-stats').html(stats.map(([k,v])=>`<div><small>${k}</small><b>${v.toLocaleString()}</b></div>`).join(''));
+        suggestions.text('Preview suggestions ('+visible.filter(e=>eligible(e)&&e.line.suggested).length+')');
         const grid=root.find('.ir-grid').empty();
         if(offset>=visible.length)offset=0;
         const table=$('<table><thead><tr><th>Order / PDF pages</th><th>Imported product & variant</th><th>Source identifiers</th><th>Qty</th><th>ERPNext item · group / UOM</th><th>Wholesale rate</th><th>Match / action</th></tr></thead><tbody></tbody></table>').appendTo(grid);
@@ -50,6 +87,10 @@ frappe.pages['commerce-item-review'].on_page_load = wrapper => {
                 const pdf=new frappe.ui.Dialog({title:'Source pages '+d.source_pages,size:'extra-large',fields:[{fieldtype:'HTML',fieldname:'viewer'}]});
                 $('<iframe title="Source PDF">').attr('src',url+'#page='+parseInt(d.source_pages,10)).css({width:'100%',height:'70vh',border:0}).appendTo(pdf.fields_dict.viewer.$wrapper);
                 pdf.show();
+            });
+            const repeated=group(entry);
+            if(repeated.length>1)$('<button class="btn btn-default btn-sm">').text('Match same SKU ('+repeated.length+')').appendTo(tr.find('td').last()).click(()=>{
+                frappe.prompt([{fieldname:'code',fieldtype:'Link',options:'Item',label:'ERPNext Item',reqd:1,default:l.suggested||'',get_query:()=>({filters:{disabled:0,is_sales_item:1,has_variants:0}})}],v=>previewBulk(repeated,'same',v.code),'Match identical source rows','Preview');
             });
             const last=tr.find('td').last();
             if(l.locked)last.append($('<small>').text('Locked · '+(d.sales_order||d.status)));

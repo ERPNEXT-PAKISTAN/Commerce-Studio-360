@@ -44,6 +44,8 @@ def apply_rates(doc):
     currency(doc.selling_price_list)
     previous = {r.name: r for r in old.items} if old else {}
     for row in doc.items:
+        if getattr(doc, "flags", {}).get("bulk_item_rows") and row.name not in doc.flags.bulk_item_rows:
+            continue
         if not row.item_code:
             row.wholesale_rate = 0
             continue

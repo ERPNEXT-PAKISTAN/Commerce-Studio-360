@@ -17,7 +17,7 @@ TTL = 3600
 
 
 def key_for(path):
-	return "c360-pdf-v4-" + _digest(path)
+	return "c360-pdf-v5-" + _digest(path)
 
 
 def store(key, value):

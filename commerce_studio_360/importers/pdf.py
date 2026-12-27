@@ -148,6 +148,11 @@ def _items(text: str, page=None) -> list[dict]:
 
 def _page(path: Path, number: int, page, dpi: int) -> dict:
     text = (page.extract_text() or "").replace("\x00","")
+    # Browser print-to-PDF can reduce the gaps between words below three points.
+    if any(marker in text for marker in ("ProductName SKU", "QtyTotal:", "Weightinkg", "GoodsSKUID:")):
+        spaced = (page.extract_text(x_tolerance=1) or "").replace("\x00", "")
+        if any(marker in spaced for marker in ("Product Name SKU", "Qty Total:", "Weight in kg", "Goods SKU ID:")):
+            text = spaced
     tables = page.extract_tables() if len(page.rects) < 300 else []
     # OCR is local and only runs when native extraction yields no useful words.
     needs_ocr = len(re.findall(r'[A-Za-z0-9]{2,}', text)) < 4

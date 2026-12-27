@@ -74,7 +74,11 @@ Contribution SKU:Blue"""
 				sum(len(o["items"]) for o in orders),
 				sum(o["quantity_total"] for o in orders),
 			]
-			totals = [a + b for a, b in zip(totals, values, strict=True)]
+			if path.name == "test print PDF.js viewer.pdf":
+				self.assertEqual(values, [2, 1, 2, 3])
+				self.assertTrue(orders[0]["tracking_number"] and orders[0]["external_order_id"])
+			else:
+				totals = [a + b for a, b in zip(totals, values, strict=True)]
 		self.assertEqual(totals, [175, 114, 146, 171])
 
 	def test_large_pdf_crosses_chunk_boundary(self):

@@ -188,3 +188,13 @@ In Item Review search for the tracking number to see every product row on that s
 Open Commerce Order → Delivery for the shipping address, printed destination and decoded destination when available. Inspect **Courier and delivery details** for route codes, package count, references, service, label weight in kg and return address. **Source evidence** retains the extracted label and packing slip text. Check the private original for illegible or omitted fields. Restrict access to staff handling orders because the source contains personal data.
 
 Royal Mail, Evri and DPD layouts have sample-based extraction. For other carriers, the generic reader requires a recognised carrier heading and a single labelled tracking reference. Verify these shipments manually. For spreadsheets and incoming API requests use tracking_number, carrier, shipping_service, weight_kg, reference_1, reference_2, consignment_number, service_code, routing_details and return_address. Preserve leading zeros in identifiers by formatting columns as text.
+
+## Verify several missing items
+
+Open a batch and choose **Compare items**. Filter to the customer or product you want. The preview uses all matching filtered rows across pages, up to 100 per request.
+
+- **Preview suggestions** shows missing lines with a unique current match.
+- **Match same SKU** lets you select an ERPNext Item once for repeated lines with the same customer, marketplace, store, identifiers, description and variant. The selection applies only to this batch. Save reusable mappings on Item → Ecommerce.
+- Check the source, tracking number, quantity, ERPNext item, unit and wholesale rate. Tick individual rows or use the header checkbox. Click **Save & verify selected**.
+
+Rows with warnings, existing selections or linked Sales Orders require individual review. If an order or price has changed, refresh and preview again. A missing wholesale price still requires correction before approval. This action does not approve an order or create a Sales Order.
