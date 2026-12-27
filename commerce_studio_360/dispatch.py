@@ -61,7 +61,7 @@ def orders(batch: str | None = None, order: str | None = None):
         filters['name'] = order
     rows = frappe.get_list('Commerce Order', filters=filters, fields=['name','customer','status',
         'marketplace','external_order_id','import_batch','sales_order','tracking_number','carrier',
-        'packed_on','handed_over_on','source_file','source_pages','courier_pdf','printed_on','printed_by','printed_pages','creation'],
+        'shipment_status','shipment_note','shipment_updated','shipment_checked','weight_kg','modified','packed_on','handed_over_on','source_file','source_pages','courier_pdf','printed_on','printed_by','printed_pages','creation'],
         order_by='creation desc', limit_page_length=0)
     sales = linked('Sales Order',{r.sales_order for r in rows if r.sales_order},['per_delivered','per_billed'])
     dn = children('Delivery Note','against_sales_order',sales)

@@ -106,7 +106,7 @@ def account_data(start=None, end=None):
 	orders = listed(
 		"Commerce Order",
 		{"customer": customer},
-		"name external_order_id marketplace sales_order carrier tracking_number handed_over_on packed_on order_date creation status",
+		"name external_order_id marketplace sales_order carrier tracking_number shipment_status shipment_updated handed_over_on packed_on order_date creation status",
 		"creation desc",
 	)
 	confirmed = {s.name: s for s in sales}
@@ -116,6 +116,8 @@ def account_data(start=None, end=None):
 		row.progress = (
 			"Rejected"
 			if row.status == "Rejected"
+			else row.get("shipment_status")
+			if row.get("shipment_status")
 			else "Handed to courier"
 			if row.handed_over_on
 			else "Packed"

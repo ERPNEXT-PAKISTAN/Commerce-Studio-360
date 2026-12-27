@@ -1,0 +1,17 @@
+{
+  "doctype": "Page",
+  "name": "commerce-settlements",
+  "page_name": "commerce-settlements",
+  "title": "Margins and settlements",
+  "module": "Commerce Studio 360",
+  "standard": "Yes",
+  "system_page": 0,
+  "roles": [
+    {
+      "role": "System Manager"
+    },
+    {
+      "role": "Accounts Manager"
+    }
+  ]
+}

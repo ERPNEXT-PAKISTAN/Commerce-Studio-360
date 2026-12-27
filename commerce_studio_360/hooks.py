@@ -303,3 +303,4 @@ doc_events = {
 	}
 }
 
+scheduler_events = {"hourly": ["commerce_studio_360.shipments.hourly"]}

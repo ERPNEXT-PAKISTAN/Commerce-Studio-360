@@ -214,3 +214,21 @@ In **Commerce Settings → Courier PDF recognition**, add one literal rule per l
     Example Express | EXAMPLE PARCEL | Shipment no.
 
 For this example the heading must start a line. A line like `Shipment no. 0012345678` supplies the tracking number. The identifier must contain 8 to 32 letters, digits or hyphens. Use up to 40 rules. Ambiguous matches stay unresolved. A generic match requires manual verification and does not replace a built-in carrier parser. Preview the PDF again after changing rules. Existing orders are unchanged.
+
+## Dispatch and shipment tracking
+
+1. In Dispatch Center choose **Scan parcel** and scan the courier tracking number. The scanner opens a single matching active order. If two records share that number, resolve the duplicate first.
+2. Submit the Sales Order in ERPNext and confirm printing of the original courier PDF. Use **Verify packing** and scan each product barcode on its own line. Submit the Delivery Note for the complete shipment.
+3. Select packed and delivered orders. **Manifest** creates one printable section per company and courier. Check missing weights and obtain a signature. Printing the manifest leaves handover unconfirmed.
+4. Choose **Courier handover** and scan the parcel label. Use **Shipment update** to record an observed status and evidence. The order timeline retains the update. Customers see the shipment status and date in their account. Internal notes stay with staff.
+5. Use **Returns** for a claim. Verify the order, item and quantity before approving. Use **Next document** to prepare the return and credit documents for ERPNext review. For an approved or resolved claim with a submitted credit note and outstanding customer credit, **Review refund** opens an unsaved Payment Entry. Confirm the recipient, bank, currency and amount before saving. Allocated credits and duplicate draft refunds require separate review.
+
+### Optional AfterShip lookup
+
+Tracking is disabled by default. Use only with an authorised AfterShip account where the shipments are already registered. The hourly job reads up to 50 handed-over shipments per run, oldest check first. It sends the tracking numbers to the [AfterShip tracking list API](https://www.aftership.com/docs/tracking/2026-07/jh865r66gc6hi-get-trackings). It does not register shipments or send addresses.
+
+An administrator must provision the site configuration key `commerce_aftership_key` through the server's secret-management process. Set `commerce_aftership_carriers` to a JSON object mapping each exact Commerce carrier name to its verified AfterShip slug. Keep credentials out of the repository. Enable hourly lookup in **Commerce Settings** only after checking the account, mapping, permissions and provider terms. Verify the scheduler is active. A unique carrier and tracking match is required. Last tracking check indicates a lookup attempt, not confirmation by the courier. Delivered, returned and expired records stop polling. Inspect Scheduled Job Log for failures.
+
+### Margins and settlements
+
+Open **Margins and settlements** as a System Manager or Accounts Manager with ERPNext Gross Profit and Sales Invoice access. Select a company, optional customer and invoice posting dates, then refresh. The report includes all submitted sales channels for customers with a visible non-rejected Commerce Order. Compare gross profit in company currency with current receivables grouped by party account currency. Expand the document count to review invoices and credits. These balances do not include separate marketplace payout reconciliation, platform fees or courier charges unless reflected in the underlying ERPNext figures.

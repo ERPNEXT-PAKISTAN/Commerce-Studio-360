@@ -216,7 +216,7 @@
    const target=$('#c360-orders');
    try{
      const rows=await api('source_history.history');
-     target.innerHTML=rows.length?table(['Order','Reference','Marketplace','Status','Tracking','Sales Order','Attachment'],rows.map(r=>[r.name,r.external_order_id,r.marketplace,r.status,r.tracking_number,r.sales_order||'Pending','—'])):'No orders yet.';
+     target.innerHTML=rows.length?table(['Order','Reference','Marketplace','Status','Tracking','Courier status','Last update','Sales Order','Attachment'],rows.map(r=>[r.name,r.external_order_id,r.marketplace,r.status,r.tracking_number,r.shipment_status||'Pending',r.shipment_updated||'—',r.sales_order||'Pending','—'])):'No orders yet.';
      target.querySelectorAll('tbody tr').forEach((tr,i)=>{
        const r=rows[i];if(!r.attachment)return;
        const e={order:r.name,file:{name:r.attachment,size:r.bytes}};

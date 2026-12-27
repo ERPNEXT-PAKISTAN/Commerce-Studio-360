@@ -2,6 +2,7 @@ frappe.CommerceRegister = class extends frappe.CommerceOperations {
     constructor(...args){
         super(...args);
         if(this.route==='commerce-dispatch'){
+            this.selects.shipment_status=$('<select class="form-control" aria-label="Shipment status">').appendTo(this.filters);
             this.selects.carrier=$('<select class="form-control" aria-label="Courier">').appendTo(this.filters);
         }
         this.selected=new Set();
@@ -59,6 +60,10 @@ frappe.CommerceRegister = class extends frappe.CommerceOperations {
             }
             if(!info?.lines.length)items.text('No items mapped');
             $('<p>').text([r.carrier,r.tracking_number].filter(Boolean).join(' · ')||'No tracking number').appendTo(card);
+            if(r.shipment_status){
+                card.append(frappe.commerceBadge(r.shipment_status));
+                $('<p>').text([r.shipment_updated,r.shipment_note].filter(Boolean).join(' · ')).appendTo(card);
+            }
             const badges=$('<div class="co-links">').appendTo(card);
             for(const text of [r.sales_status,r.print_status,r.payment].filter(Boolean))badges.append(frappe.commerceBadge(text));
             const docs=$('<div class="co-links">').appendTo(card);
@@ -80,6 +85,7 @@ frappe.CommerceRegister = class extends frappe.CommerceOperations {
             if(!r.sales_order && ['Reviewed','Ready for Draft'].includes(r.status))button(actions,'Edit review',()=>this.review(r.name));
             if(r.pdf && r.action!=='Print PDF')button(actions,r.printed_on?'Reprint':'Preview PDF',()=>this.print(r));
             if(this.route==='commerce-dispatch'){
+                if(r.printed_on&&r.tracking_number&&r.sales_order)button(actions,'Shipment update',()=>this.shipment(r));
                 button(actions,'Check stock',()=>this.pick([r]));
                 if(r.handed_over_on)actions.append(frappe.commerceBadge('Handed over'));
                 else if(r.packed_on)actions.append(frappe.commerceBadge('Packed'));
@@ -96,9 +102,52 @@ frappe.CommerceRegister = class extends frappe.CommerceOperations {
         this.sheet('Picking list',['Warehouse','Item','Unit','Required','On hand','Reserved','Available','Shortage'],
             message.map(r=>[r.warehouse,r.item,r.unit,r.qty,r.actual,r.reserved,r.available,r.shortage]));
     }
-    manifest(rows){
-        this.sheet('Courier manifest',['Courier','Tracking','Customer','Order','Sales Order','Packed','Handed over'],
-            rows.map(r=>[r.carrier,r.tracking_number,r.customer,r.name,r.sales_order,r.packed_on,r.handed_over_on]));
+    async manifest(rows){
+        const {message:groups}=await frappe.call({method:'commerce_studio_360.shipments.manifest',args:{names:rows.map(r=>r.name)},freeze:true});
+        const dlg=new frappe.ui.Dialog({title:'Courier manifests',size:'extra-large',fields:[{fieldtype:'HTML',fieldname:'preview'}]});
+        const preview=dlg.fields_dict.preview.$wrapper;
+        for(const g of groups){
+            const block=$('<section>').css('break-after','page').appendTo(preview);
+            $('<h3>').text(g.carrier+' · '+g.company).appendTo(block);
+            const kg=g.rows.reduce((n,r)=>n+Number(r.weight||0),0);
+            const missing=g.rows.filter(r=>!r.weight).length;
+            $('<p>').text(frappe.datetime.now_datetime()+' · '+g.rows.length+' shipments · '+kg.toFixed(2)+' kg recorded · '+missing+' missing weights').appendTo(block);
+            const table=$('<table class="table table-bordered"><thead><tr><th>Tracking</th><th>Service</th><th>Customer</th><th>Order</th><th>Sales Order</th><th>kg</th><th>Handover</th></tr></thead></table>').appendTo(block);
+            for(const r of g.rows){
+                const tr=$('<tr>').appendTo(table);
+                [r.tracking,r.service,r.customer,r.order,r.sales,r.weight||'—',r.handed||'Pending'].forEach(v=>$('<td>').text(v||'—').appendTo(tr));
+            }
+            $('<p>').text('Driver ____________________     Signature ____________________     Time __________').appendTo(block);
+        }
+        dlg.set_primary_action('Print manifests',()=>{
+            const win=window.open('','_blank');
+            if(!win)return frappe.msgprint('Allow the print window first');
+            win.document.title='Courier manifests';
+            win.document.body.innerHTML='<style>body{font:13px sans-serif}table{width:100%;border-collapse:collapse}td,th{border:1px solid #aaa;padding:6px}tr{break-inside:avoid}section:last-child{break-after:auto!important}</style>';
+            win.document.body.append(preview[0].cloneNode(true));win.print();
+        });
+        dlg.show();
+    }
+    shipment(r){
+        frappe.prompt([
+            {fieldname:'status',fieldtype:'Select',label:'Courier status',reqd:1,options:['','Label received','In transit','Out for delivery','Awaiting collection','Delivered','Delayed','Failed delivery','Returning','Returned','Exception'].join('\n')},
+            {fieldname:'note',fieldtype:'Small Text',label:'Evidence or reason',reqd:1}
+        ],async v=>{
+            await frappe.call({method:'commerce_studio_360.shipments.update',args:{name:r.name,modified:r.modified,...v},freeze:true});
+            await this.load();
+        },'Shipment · '+r.name,'Save update');
+    }
+    scanShipment(){
+        frappe.prompt([{fieldname:'tracking',label:'Scan parcel tracking barcode',fieldtype:'Data',reqd:1}],v=>{
+            const normalize=s=>String(s||'').toUpperCase().replace(/[ -]/g,'');
+            const matches=this.rows.filter(r=>r.status!=='Rejected'&&normalize(r.tracking_number)===normalize(v.tracking));
+            if(matches.length!==1||!normalize(v.tracking))return frappe.msgprint('A unique active shipment is required.');
+            const r=matches[0];
+            for(const select of Object.values(this.selects))select.val('');
+            this.search.val(r.name);this.render();
+            if(r.printed_on&&!r.packed_on&&r.action!=='Check delivery')this.act({...r,action:'Verify packing',manual:true});
+            else if(r.packed_on&&!r.handed_over_on&&r.deliveries.some(d=>d.docstatus===1))this.act({...r,action:'Courier handover',manual:true});
+        },'Find shipment','Open');
     }
     sheet(title,columns,rows){
         const dlg=new frappe.ui.Dialog({title,size:'extra-large',fields:[{fieldtype:'HTML',fieldname:'sheet'}]});
@@ -216,6 +265,9 @@ frappe.CommerceRegister = class extends frappe.CommerceOperations {
             button(this.toolbar,'Open next',()=>this.act(other.find(r=>r.action===actions.val())));
         }
         if(this.route==='commerce-dispatch'){
+            button(this.toolbar,'Scan parcel',()=>this.scanShipment());
+            button(this.toolbar,'Returns',()=>frappe.set_route('commerce-claims'));
+            if(frappe.user.has_role('System Manager')||frappe.user.has_role('Accounts Manager'))button(this.toolbar,'Margins and settlements',()=>frappe.set_route('commerce-settlements'));
             button(this.toolbar,'Picking list',()=>this.pick(chosen)).prop('disabled',!chosen.length);
             const printable=chosen.filter(r=>r.action==='Print PDF');
             button(this.toolbar,'Bulk PDF ('+printable.length+')',()=>this.labels(printable)).prop('disabled',!printable.length);

@@ -20,7 +20,9 @@
     "block_stock_shortage",
     "require_packing",
     "courier_section",
-    "courier_rules"
+    "courier_rules",
+    "tracking_section",
+    "tracking_enabled"
   ],
   "fields": [
     {
@@ -105,6 +107,18 @@
       "fieldtype": "Small Text",
       "label": "Additional courier labels",
       "description": "One rule per line. Enter carrier | printed heading | tracking label. Example: Example Express | EXAMPLE PARCEL | Shipment no. Use literal text only. Generic matches require manual review."
+    },
+    {
+      "fieldname": "tracking_section",
+      "fieldtype": "Section Break",
+      "label": "Shipment tracking"
+    },
+    {
+      "fieldname": "tracking_enabled",
+      "fieldtype": "Check",
+      "label": "Enable hourly AfterShip lookup for handed-over shipments",
+      "default": "0",
+      "description": "Requires an administrator-provisioned commerce_aftership_key and carrier mapping. Sends tracking numbers to AfterShip for existing shipments only."
     }
   ],
   "permissions": [

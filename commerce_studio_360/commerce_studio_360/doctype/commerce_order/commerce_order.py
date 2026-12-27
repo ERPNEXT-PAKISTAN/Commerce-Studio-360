@@ -47,6 +47,9 @@ class CommerceOrder(Document):
 
 	def validate(self):
 		old = self.get_doc_before_save()
+		for field in ("shipment_status","shipment_updated","shipment_checked","shipment_source","shipment_note"):
+			if (self.get(field) or None) != (old.get(field) or None if old else None):
+				frappe.throw("Use Dispatch Center to update shipment status")
 		if not old and any(self.get(k) for k in ("packed_on","packed_by","handed_over_on","handed_over_by","dispatch_reference","printed_on","printed_by","printed_pages")):
 			frappe.throw("Use Dispatch Center to confirm fulfilment")
 		if old and old.handed_over_on and (old.tracking_number != self.tracking_number or old.carrier != self.carrier):

@@ -9,6 +9,13 @@ frappe.ui.form.on('Commerce Claim',{
     refresh(frm){
         frm.add_custom_button(__('Returns & Claims'),()=>frappe.set_route('commerce-claims'));
         if(frm.is_new())return;
+        if(frm.doc.credit_note&&["Approved","Resolved"].includes(frm.doc.status)&&frappe.model.can_create("Payment Entry")){
+            frm.add_custom_button(__("Review refund"),async()=>{
+                const {message}=await frappe.call({method:"commerce_studio_360.settlements.refund",args:{claim:frm.doc.name},freeze:true});
+                const payment=frappe.model.sync(message)[0];
+                frappe.set_route("Form",payment.doctype,payment.name);
+            });
+        }
         for(const k of ['commerce_order','item_code','qty','reason','request_type','details'])frm.set_df_property(k,'read_only',1);
         const call=async(method,args={})=>{
             if(frm.is_dirty())await frm.save();

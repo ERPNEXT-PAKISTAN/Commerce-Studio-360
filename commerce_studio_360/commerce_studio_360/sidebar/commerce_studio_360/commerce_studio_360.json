@@ -38,6 +38,13 @@
     },
     {
       "type": "Link",
+      "label": "Margins and settlements",
+      "link_type": "Page",
+      "link_to": "commerce-settlements",
+      "icon": "chart-line"
+    },
+    {
+      "type": "Link",
       "label": "Dispatch Center",
       "link_type": "Page",
       "link_to": "commerce-dispatch",

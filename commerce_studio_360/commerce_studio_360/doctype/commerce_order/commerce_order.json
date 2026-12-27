@@ -77,7 +77,14 @@
     "dispatch_column",
     "handed_over_on",
     "handed_over_by",
-    "dispatch_reference"
+    "dispatch_reference",
+    "shipment_section",
+    "shipment_status",
+    "shipment_updated",
+    "shipment_source",
+    "shipment_col",
+    "shipment_checked",
+    "shipment_note"
   ],
   "fields": [
     {
@@ -486,6 +493,50 @@
       "fieldtype": "Long Text",
       "label": "Original label and slip text",
       "read_only": 1
+    },
+    {
+      "fieldname": "shipment_section",
+      "fieldtype": "Section Break",
+      "label": "Shipment tracking"
+    },
+    {
+      "fieldname": "shipment_status",
+      "fieldtype": "Data",
+      "label": "Shipment status",
+      "read_only": 1,
+      "no_copy": 1
+    },
+    {
+      "fieldname": "shipment_updated",
+      "fieldtype": "Datetime",
+      "label": "Status updated",
+      "read_only": 1,
+      "no_copy": 1
+    },
+    {
+      "fieldname": "shipment_source",
+      "fieldtype": "Data",
+      "label": "Status source",
+      "read_only": 1,
+      "no_copy": 1
+    },
+    {
+      "fieldname": "shipment_col",
+      "fieldtype": "Column Break"
+    },
+    {
+      "fieldname": "shipment_checked",
+      "fieldtype": "Datetime",
+      "label": "Last tracking check",
+      "read_only": 1,
+      "no_copy": 1
+    },
+    {
+      "fieldname": "shipment_note",
+      "fieldtype": "Small Text",
+      "label": "Latest update",
+      "read_only": 1,
+      "no_copy": 1
     }
   ],
   "permissions": [

@@ -121,7 +121,7 @@ frappe.CommerceOperations = class {
         }
         this.offset=0;
         this.searchText=new Map(this.rows.map(r=>[r,JSON.stringify(Object.values(r)).toLowerCase()]));
-        const titles={import_batch:'All batches',marketplace:'All marketplaces',carrier:'All couriers',customer:'All customers',action:'All actions',print_status:'All print states',payment:'All payment states'};
+        const titles={shipment_status:'All shipment statuses',import_batch:'All batches',marketplace:'All marketplaces',carrier:'All couriers',customer:'All customers',action:'All actions',print_status:'All print states',payment:'All payment states'};
         for(const [key,select] of Object.entries(this.selects)){
             const previous=select.val();
             select.empty().append(new Option(titles[key],''));
