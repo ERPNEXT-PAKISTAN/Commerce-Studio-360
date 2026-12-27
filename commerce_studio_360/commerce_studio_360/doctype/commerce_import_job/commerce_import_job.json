@@ -1,0 +1,211 @@
+{
+  "doctype": "DocType",
+  "name": "Commerce Import Job",
+  "module": "Commerce Studio 360",
+  "custom": 0,
+  "istable": 0,
+  "engine": "InnoDB",
+  "track_changes": 1,
+  "autoname": "format:C360-JOB-{#####}",
+  "field_order": [
+    "commerce_import_job_section_1",
+    "source_file",
+    "source_type",
+    "store",
+    "batch",
+    "commerce_import_job_column_1_2",
+    "status",
+    "processed_pages",
+    "total_pages",
+    "commerce_import_job_column_1_3",
+    "detected_orders",
+    "detected_item_rows",
+    "total_quantity",
+    "duplicate_orders",
+    "failed_records",
+    "commerce_import_job_section_2",
+    "requested_by",
+    "started_at",
+    "finished_at",
+    "commerce_import_job_column_2_2",
+    "cancel_requested",
+    "error_summary",
+    "commerce_import_job_section_3",
+    "mapping_json",
+    "commerce_import_job_column_3_2",
+    "defaults_json"
+  ],
+  "fields": [
+    {
+      "fieldname": "commerce_import_job_section_1",
+      "fieldtype": "Section Break",
+      "label": "Job Source"
+    },
+    {
+      "fieldname": "source_file",
+      "fieldtype": "Attach",
+      "label": "Private Source File",
+      "reqd": 1
+    },
+    {
+      "fieldname": "source_type",
+      "fieldtype": "Select",
+      "label": "Source Type",
+      "options": "PDF\nCSV\nXLSX\nZIP",
+      "reqd": 1
+    },
+    {
+      "fieldname": "store",
+      "fieldtype": "Link",
+      "label": "Store",
+      "options": "Commerce Store"
+    },
+    {
+      "fieldname": "batch",
+      "fieldtype": "Link",
+      "label": "Import Batch",
+      "options": "Commerce Import Batch",
+      "read_only": 1
+    },
+    {
+      "fieldname": "commerce_import_job_column_1_2",
+      "fieldtype": "Column Break"
+    },
+    {
+      "fieldname": "status",
+      "fieldtype": "Select",
+      "label": "Status",
+      "options": "Queued\nProcessing\nValidating\nAwaiting Review\nCompleted\nPartially Completed\nFailed\nCancelled",
+      "default": "Queued",
+      "in_list_view": 1,
+      "read_only": 1
+    },
+    {
+      "fieldname": "processed_pages",
+      "fieldtype": "Int",
+      "label": "Processed Pages",
+      "read_only": 1
+    },
+    {
+      "fieldname": "total_pages",
+      "fieldtype": "Int",
+      "label": "Total Pages",
+      "read_only": 1
+    },
+    {
+      "fieldname": "commerce_import_job_column_1_3",
+      "fieldtype": "Column Break"
+    },
+    {
+      "fieldname": "detected_orders",
+      "fieldtype": "Int",
+      "label": "Detected Orders",
+      "read_only": 1
+    },
+    {
+      "fieldname": "detected_item_rows",
+      "fieldtype": "Int",
+      "label": "Detected Item Rows",
+      "read_only": 1
+    },
+    {
+      "fieldname": "total_quantity",
+      "fieldtype": "Float",
+      "label": "Total Quantity",
+      "read_only": 1
+    },
+    {
+      "fieldname": "duplicate_orders",
+      "fieldtype": "Int",
+      "label": "Duplicate Orders",
+      "read_only": 1
+    },
+    {
+      "fieldname": "failed_records",
+      "fieldtype": "Int",
+      "label": "Failed Records",
+      "read_only": 1
+    },
+    {
+      "fieldname": "commerce_import_job_section_2",
+      "fieldtype": "Section Break",
+      "label": "Job Control"
+    },
+    {
+      "fieldname": "requested_by",
+      "fieldtype": "Link",
+      "label": "Requested By",
+      "options": "User",
+      "read_only": 1
+    },
+    {
+      "fieldname": "started_at",
+      "fieldtype": "Datetime",
+      "label": "Started At",
+      "read_only": 1
+    },
+    {
+      "fieldname": "finished_at",
+      "fieldtype": "Datetime",
+      "label": "Finished At",
+      "read_only": 1
+    },
+    {
+      "fieldname": "commerce_import_job_column_2_2",
+      "fieldtype": "Column Break"
+    },
+    {
+      "fieldname": "cancel_requested",
+      "fieldtype": "Check",
+      "label": "Cancel Requested",
+      "read_only": 1
+    },
+    {
+      "fieldname": "error_summary",
+      "fieldtype": "Small Text",
+      "label": "Error Summary",
+      "read_only": 1
+    },
+    {
+      "fieldname": "commerce_import_job_section_3",
+      "fieldtype": "Section Break",
+      "label": "Import Configuration"
+    },
+    {
+      "fieldname": "mapping_json",
+      "fieldtype": "Code",
+      "label": "Mapping JSON",
+      "options": "JSON",
+      "hidden": 1
+    },
+    {
+      "fieldname": "commerce_import_job_column_3_2",
+      "fieldtype": "Column Break"
+    },
+    {
+      "fieldname": "defaults_json",
+      "fieldtype": "Code",
+      "label": "Defaults JSON",
+      "options": "JSON",
+      "hidden": 1
+    }
+  ],
+  "permissions": [
+    {
+      "role": "System Manager",
+      "read": 1,
+      "write": 1,
+      "create": 1,
+      "report": 1,
+      "export": 1
+    },
+    {
+      "role": "Sales Manager",
+      "read": 1,
+      "write": 1,
+      "create": 1,
+      "report": 1,
+      "export": 1
+    }
+  ]
+}

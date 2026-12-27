@@ -1,0 +1,17 @@
+{
+  "doctype": "Page",
+  "name": "commerce-dispatch",
+  "page_name": "commerce-dispatch",
+  "title": "Dispatch Center",
+  "module": "Commerce Studio 360",
+  "standard": "Yes",
+  "system_page": 0,
+  "roles": [
+    {
+      "role": "System Manager"
+    },
+    {
+      "role": "Sales Manager"
+    }
+  ]
+}

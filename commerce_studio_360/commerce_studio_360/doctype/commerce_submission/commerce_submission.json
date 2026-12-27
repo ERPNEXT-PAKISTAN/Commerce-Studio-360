@@ -1,0 +1,145 @@
+{
+  "doctype": "DocType",
+  "name": "Commerce Submission",
+  "module": "Commerce Studio 360",
+  "autoname": "format:C360-UPL-{#####}",
+  "field_order": [
+    "customer",
+    "uploader",
+    "uploaded_on",
+    "column_a",
+    "file_name",
+    "source",
+    "file_size",
+    "column_b",
+    "status",
+    "submitted_on",
+    "batch",
+    "details",
+    "reason",
+    "events",
+    "digest",
+    "duplicates"
+  ],
+  "fields": [
+    {
+      "fieldname": "customer",
+      "label": "Customer",
+      "fieldtype": "Link",
+      "read_only": 1,
+      "options": "Customer",
+      "in_list_view": 1
+    },
+    {
+      "fieldname": "uploader",
+      "label": "Uploaded by",
+      "fieldtype": "Link",
+      "read_only": 1,
+      "options": "User"
+    },
+    {
+      "fieldname": "uploaded_on",
+      "label": "Attached on",
+      "fieldtype": "Datetime",
+      "read_only": 1,
+      "in_list_view": 1
+    },
+    {
+      "fieldname": "column_a",
+      "label": "",
+      "fieldtype": "Column Break",
+      "read_only": 1
+    },
+    {
+      "fieldname": "file_name",
+      "label": "Attachment",
+      "fieldtype": "Data",
+      "read_only": 1,
+      "in_list_view": 1
+    },
+    {
+      "fieldname": "source",
+      "label": "Private file",
+      "fieldtype": "Link",
+      "read_only": 1,
+      "options": "File",
+      "unique": 1
+    },
+    {
+      "fieldname": "file_size",
+      "label": "Bytes",
+      "fieldtype": "Int",
+      "read_only": 1
+    },
+    {
+      "fieldname": "column_b",
+      "label": "",
+      "fieldtype": "Column Break",
+      "read_only": 1
+    },
+    {
+      "fieldname": "status",
+      "label": "Submission status",
+      "fieldtype": "Data",
+      "read_only": 1,
+      "in_list_view": 1
+    },
+    {
+      "fieldname": "submitted_on",
+      "label": "Submitted on",
+      "fieldtype": "Datetime",
+      "read_only": 1
+    },
+    {
+      "fieldname": "batch",
+      "label": "Batch",
+      "fieldtype": "Link",
+      "read_only": 1,
+      "options": "Commerce Import Batch"
+    },
+    {
+      "fieldname": "details",
+      "label": "Review",
+      "fieldtype": "Section Break",
+      "read_only": 1
+    },
+    {
+      "fieldname": "reason",
+      "label": "Customer message",
+      "fieldtype": "Small Text",
+      "read_only": 1
+    },
+    {
+      "fieldname": "events",
+      "label": "Activity",
+      "fieldtype": "Long Text",
+      "read_only": 1
+    },
+    {
+      "fieldname": "digest",
+      "label": "SHA256",
+      "fieldtype": "Data",
+      "read_only": 1,
+      "hidden": 1
+    },
+    {
+      "fieldname": "duplicates",
+      "label": "Duplicate orders",
+      "fieldtype": "Long Text",
+      "read_only": 1,
+      "hidden": 1
+    }
+  ],
+  "permissions": [
+    {
+      "role": "System Manager",
+      "read": 1,
+      "report": 1
+    },
+    {
+      "role": "Sales Manager",
+      "read": 1,
+      "report": 1
+    }
+  ]
+}

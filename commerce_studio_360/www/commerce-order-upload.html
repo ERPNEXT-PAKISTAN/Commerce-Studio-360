@@ -1,0 +1,34 @@
+{% extends "templates/web.html" %}
+{% block page_content %}
+<link rel="stylesheet" href="/assets/commerce_studio_360/css/customer_upload.css">
+<div id="c360-portal">
+{% if not is_logged_in %}
+<h2>Submit orders</h2><a href="/login?redirect-to=/commerce-order-upload">Sign in to upload orders</a>
+{% elif not portal_ready %}
+<p>{{ portal_error|e }}</p>
+{% else %}
+<div class="hero"><div><span class="eyebrow">RESELLER PORTAL</span><h1>Submit orders</h1>{{ customer|e }} · Private uploads</div>
+<a href="/commerce-account">My account</a><a href="/commerce-submissions">My uploads &amp; status</a><a href="/commerce-claims">Returns &amp; claims</a></div>
+<section class="panel">
+<div class="rowbar"><h2 class="grow">1 &nbsp; Choose attachments</h2><a href="/assets/commerce_studio_360/orders-template.csv" download>Download CSV template ↓</a></div>
+<div class="drop rowbar"><button id="pick">Choose files</button><input type="file" accept=".pdf,.xlsx,.csv,.png,.jpg,.jpeg,.webp" multiple hidden id="c360-files">
+<div class="grow"><b>Drop files here or browse</b><small>PDF, Excel (.xlsx), CSV, JPG, PNG or WebP. Large PDFs use background preview. Keep this page open to see progress. Images are converted to private PDFs for OCR.</small></div></div>
+<p class="muted">Extracting files or previewing a spreadsheet saves a private copy visible to company reviewers. Keep matching labels and packing slips in one PDF. Each file is processed separately. Use View for the original and Extract to check the detected orders.</p>
+<label><input type="checkbox" id="select-all"> Select all pending files</label>
+<div id="file-list"></div>
+<div class="rowbar tools"><button id="c360-upload" disabled>Extract selected files</button><span id="selection" class="muted"></span></div>
+<p class="tools"><a href="/commerce-submissions">Check receipts, duplicates or request manual review →</a></p><div id="c360-message" hidden role="status" class="note"></div>
+</section>
+<div id="review-heading" hidden><h2>2 &nbsp; Check the extracted orders</h2>Compare the source with each order. Edit any incorrect details before sending.</div>
+<div id="c360-previews"></div>
+<section id="submit-panel" class="panel" hidden><h2>3 &nbsp; Submit for review</h2><div class="rowbar"><span class="grow" id="summary"></span><button id="send-selected" disabled>Submit selected files</button></div>
+<small>Only selected files are sent. Your ERP team checks each order before creating a Sales Order.</small></section>
+<section class="panel"><div class="rowbar"><h2 class="grow">Recent orders &amp; attachments</h2><a href="/commerce-account#orders">Track orders →</a></div>
+<p class="muted">Latest 50 orders. You can reopen files uploaded by this login.</p>
+<div id="c360-orders" class="scroll">Loading…</div></section>
+<dialog id="source-modal"><div class="rowbar"><strong class="grow"></strong><button class="light">Close</button></div><div class="viewer"></div></dialog>
+<script src="/assets/commerce_studio_360/js/pdf_transfer.js"></script>
+<script src="/assets/commerce_studio_360/js/customer_upload.js?v=pdf3"></script>
+{% endif %}
+</div>
+{% endblock %}

@@ -1,0 +1,145 @@
+{
+  "doctype": "DocType",
+  "name": "Commerce Import Batch",
+  "module": "Commerce Studio 360",
+  "custom": 0,
+  "istable": 0,
+  "engine": "InnoDB",
+  "track_changes": 1,
+  "field_order": [
+    "commerce_import_batch_section_1",
+    "source_type",
+    "customer",
+    "store",
+    "source_file",
+    "commerce_import_batch_column_1_2",
+    "status",
+    "total_orders",
+    "commerce_import_batch_column_1_3",
+    "error_count",
+    "file_sha256",
+    "commerce_import_batch_section_2",
+    "started_at",
+    "finished_at",
+    "commerce_import_batch_column_2_2",
+    "notes"
+  ],
+  "fields": [
+    {
+      "fieldname": "commerce_import_batch_section_1",
+      "fieldtype": "Section Break",
+      "label": "Source"
+    },
+    {
+      "fieldname": "source_type",
+      "fieldtype": "Select",
+      "label": "Source Type",
+      "options": "CSV\nXLSX\nPDF\nJSON\nZIP\nEmail\nAPI\nManual",
+      "reqd": 1,
+      "in_list_view": 1
+    },
+    {
+      "fieldname": "customer",
+      "fieldtype": "Link",
+      "label": "ERPNext Customer",
+      "options": "Customer",
+      "in_list_view": 1
+    },
+    {
+      "fieldname": "store",
+      "fieldtype": "Link",
+      "label": "Matched Store (optional)",
+      "options": "Commerce Store",
+      "hidden": 1,
+      "read_only": 1
+    },
+    {
+      "fieldname": "source_file",
+      "fieldtype": "Attach",
+      "label": "Source File",
+      "description": "Upload as a private file"
+    },
+    {
+      "fieldname": "commerce_import_batch_column_1_2",
+      "fieldtype": "Column Break"
+    },
+    {
+      "fieldname": "status",
+      "fieldtype": "Select",
+      "label": "Status",
+      "options": "Pending\nValidating\nNeeds Review\nReady\nCompleted\nFailed\nCancelled",
+      "default": "Pending",
+      "in_list_view": 1
+    },
+    {
+      "fieldname": "total_orders",
+      "fieldtype": "Int",
+      "label": "Detected Orders",
+      "read_only": 1
+    },
+    {
+      "fieldname": "commerce_import_batch_column_1_3",
+      "fieldtype": "Column Break"
+    },
+    {
+      "fieldname": "error_count",
+      "fieldtype": "Int",
+      "label": "Errors",
+      "read_only": 1
+    },
+    {
+      "fieldname": "file_sha256",
+      "fieldtype": "Data",
+      "label": "File SHA-256",
+      "read_only": 1,
+      "unique": 1
+    },
+    {
+      "fieldname": "commerce_import_batch_section_2",
+      "fieldtype": "Section Break",
+      "label": "Processing"
+    },
+    {
+      "fieldname": "started_at",
+      "fieldtype": "Datetime",
+      "label": "Started At",
+      "read_only": 1
+    },
+    {
+      "fieldname": "finished_at",
+      "fieldtype": "Datetime",
+      "label": "Finished At",
+      "read_only": 1
+    },
+    {
+      "fieldname": "commerce_import_batch_column_2_2",
+      "fieldtype": "Column Break"
+    },
+    {
+      "fieldname": "notes",
+      "fieldtype": "Small Text",
+      "label": "Notes"
+    }
+  ],
+  "permissions": [
+    {
+      "role": "System Manager",
+      "read": 1,
+      "write": 1,
+      "create": 1,
+      "delete": 1,
+      "report": 1,
+      "export": 1
+    },
+    {
+      "role": "Sales Manager",
+      "read": 1,
+      "write": 1,
+      "create": 1,
+      "report": 1,
+      "export": 1
+    }
+  ],
+  "autoname": "format:C360-BAT-{#####}",
+  "title_field": ""
+}

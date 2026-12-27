@@ -1,0 +1,513 @@
+{
+  "doctype": "DocType",
+  "name": "Commerce Order",
+  "module": "Commerce Studio 360",
+  "custom": 0,
+  "istable": 0,
+  "engine": "InnoDB",
+  "track_changes": 1,
+  "field_order": [
+    "commerce_order_section_1",
+    "customer",
+    "marketplace",
+    "company",
+    "selling_price_list",
+    "store",
+    "recipient_name",
+    "commerce_order_column_1_2",
+    "external_order_id",
+    "identity_verified",
+    "identity_verified_by",
+    "identity_verified_on",
+    "commerce_order_column_1_3",
+    "identity_key",
+    "import_batch",
+    "status",
+    "sales_order",
+    "order_date",
+    "commerce_order_section_2",
+    "warehouse",
+    "shipping_address",
+    "destination_address",
+    "decoded_address",
+    "city",
+    "postcode",
+    "commerce_order_column_2_2",
+    "country",
+    "tracking_number",
+    "carrier",
+    "shipping_service",
+    "commerce_order_column_2_3",
+    "fulfillment_reference",
+    "package_id",
+    "source_file",
+    "courier_pdf",
+    "printed_on",
+    "printed_by",
+    "printed_pages",
+    "source_pages",
+    "trace_section",
+    "return_address",
+    "label_date",
+    "weight_kg",
+    "reference_1",
+    "reference_2",
+    "column_trace_2",
+    "consignment_number",
+    "package_count",
+    "service_code",
+    "routing_details",
+    "delivery_options",
+    "column_trace_3",
+    "transit_by",
+    "buyer_id",
+    "buyer_nickname",
+    "created_time",
+    "trace_text",
+    "label_details",
+    "commerce_order_section_3",
+    "items",
+    "commerce_order_section_4",
+    "review_notes",
+    "commerce_order_column_4_2",
+    "extraction_json",
+    "packing_section",
+    "packed_on",
+    "packed_by",
+    "dispatch_column",
+    "handed_over_on",
+    "handed_over_by",
+    "dispatch_reference"
+  ],
+  "fields": [
+    {
+      "fieldname": "selling_price_list",
+      "fieldtype": "Link",
+      "options": "Price List",
+      "label": "Selling Price List",
+      "description": "Wholesale rates use selling Item Prices. Marketplace retail amounts are for reference only."
+    },
+    {
+      "fieldname": "commerce_order_section_1",
+      "fieldtype": "Section Break",
+      "label": "Order and Customer"
+    },
+    {
+      "fieldname": "customer",
+      "fieldtype": "Link",
+      "label": "ERPNext Customer",
+      "options": "Customer",
+      "reqd": 1,
+      "in_list_view": 1
+    },
+    {
+      "fieldname": "marketplace",
+      "fieldtype": "Data",
+      "label": "Marketplace",
+      "in_list_view": 1
+    },
+    {
+      "fieldname": "company",
+      "fieldtype": "Link",
+      "label": "Company",
+      "options": "Company",
+      "in_list_view": 1
+    },
+    {
+      "fieldname": "store",
+      "fieldtype": "Link",
+      "label": "Matched Store (optional)",
+      "options": "Commerce Store",
+      "hidden": 1,
+      "read_only": 1
+    },
+    {
+      "fieldname": "recipient_name",
+      "fieldtype": "Data",
+      "label": "PDF Customer / Shipping Recipient",
+      "in_list_view": 1
+    },
+    {
+      "fieldname": "commerce_order_column_1_2",
+      "fieldtype": "Column Break"
+    },
+    {
+      "fieldname": "external_order_id",
+      "fieldtype": "Data",
+      "label": "External Order ID",
+      "description": "Optional while staging. Enter the marketplace order ID only when you can identify it from a source document or marketplace order page. Tracking and package numbers are not order IDs.",
+      "in_list_view": 1
+    },
+    {
+      "fieldname": "identity_verified",
+      "fieldtype": "Check",
+      "label": "External Order ID Verified",
+      "default": "0",
+      "description": "Optional during staging. Check only after confirming External Order ID against an authoritative marketplace order page or source document that explicitly shows the order ID. Without client access or clear evidence, leave unchecked; draft creation stays blocked."
+    },
+    {
+      "fieldname": "identity_verified_by",
+      "fieldtype": "Link",
+      "label": "Identity Verified By",
+      "options": "User",
+      "read_only": 1
+    },
+    {
+      "fieldname": "identity_verified_on",
+      "fieldtype": "Datetime",
+      "label": "Identity Verified On",
+      "read_only": 1
+    },
+    {
+      "fieldname": "commerce_order_column_1_3",
+      "fieldtype": "Column Break"
+    },
+    {
+      "fieldname": "identity_key",
+      "fieldtype": "Data",
+      "label": "Identity Key",
+      "unique": 1,
+      "read_only": 1,
+      "hidden": 1,
+      "description": "SHA-256 of Company, ERPNext Customer, marketplace, and external order ID; Store is optional"
+    },
+    {
+      "fieldname": "import_batch",
+      "fieldtype": "Link",
+      "label": "Import Batch",
+      "options": "Commerce Import Batch"
+    },
+    {
+      "fieldname": "status",
+      "fieldtype": "Select",
+      "label": "Status",
+      "options": "Needs Identity Review\nNeeds SKU Mapping\nNeeds Review\nReviewed\nReady for Draft\nDraft Created\nRejected",
+      "default": "Needs Review",
+      "in_list_view": 1
+    },
+    {
+      "fieldname": "sales_order",
+      "fieldtype": "Link",
+      "label": "Sales Order",
+      "options": "Sales Order",
+      "read_only": 1
+    },
+    {
+      "fieldname": "order_date",
+      "fieldtype": "Date",
+      "label": "Order Date"
+    },
+    {
+      "fieldname": "commerce_order_section_2",
+      "fieldtype": "Section Break",
+      "label": "Delivery"
+    },
+    {
+      "fieldname": "warehouse",
+      "fieldtype": "Link",
+      "label": "Warehouse",
+      "options": "Warehouse"
+    },
+    {
+      "fieldname": "shipping_address",
+      "fieldtype": "Small Text",
+      "label": "Shipping Address"
+    },
+    {
+      "fieldname": "city",
+      "fieldtype": "Data",
+      "label": "City"
+    },
+    {
+      "fieldname": "postcode",
+      "fieldtype": "Data",
+      "label": "Postcode"
+    },
+    {
+      "fieldname": "commerce_order_column_2_2",
+      "fieldtype": "Column Break"
+    },
+    {
+      "fieldname": "country",
+      "fieldtype": "Link",
+      "label": "Country",
+      "options": "Country"
+    },
+    {
+      "fieldname": "tracking_number",
+      "fieldtype": "Data",
+      "label": "Tracking Number",
+      "in_standard_filter": 1
+    },
+    {
+      "fieldname": "carrier",
+      "fieldtype": "Data",
+      "label": "Carrier"
+    },
+    {
+      "fieldname": "shipping_service",
+      "fieldtype": "Data",
+      "label": "Shipping Service"
+    },
+    {
+      "fieldname": "commerce_order_column_2_3",
+      "fieldtype": "Column Break"
+    },
+    {
+      "fieldname": "fulfillment_reference",
+      "fieldtype": "Data",
+      "label": "Fulfillment Reference"
+    },
+    {
+      "fieldname": "package_id",
+      "fieldtype": "Data",
+      "label": "Package ID"
+    },
+    {
+      "fieldname": "source_file",
+      "fieldtype": "Attach",
+      "label": "Source File"
+    },
+    {
+      "fieldname": "source_pages",
+      "fieldtype": "Data",
+      "label": "Source Pages"
+    },
+    {
+      "fieldname": "commerce_order_section_3",
+      "fieldtype": "Section Break",
+      "label": "Items"
+    },
+    {
+      "fieldname": "items",
+      "fieldtype": "Table",
+      "label": "Items",
+      "options": "Commerce Order Item"
+    },
+    {
+      "fieldname": "commerce_order_section_4",
+      "fieldtype": "Section Break",
+      "label": "Review Evidence"
+    },
+    {
+      "fieldname": "review_notes",
+      "fieldtype": "Small Text",
+      "label": "Review Notes"
+    },
+    {
+      "fieldname": "commerce_order_column_4_2",
+      "fieldtype": "Column Break"
+    },
+    {
+      "fieldname": "extraction_json",
+      "fieldtype": "Code",
+      "label": "Extraction Evidence",
+      "options": "JSON",
+      "read_only": 1
+    },
+    {
+      "fieldname": "courier_pdf",
+      "label": "Courier PDF",
+      "fieldtype": "Attach",
+      "read_only": 1,
+      "no_copy": 1
+    },
+    {
+      "fieldname": "printed_on",
+      "label": "Printed On",
+      "fieldtype": "Datetime",
+      "read_only": 1,
+      "no_copy": 1
+    },
+    {
+      "fieldname": "printed_by",
+      "label": "Printed By",
+      "fieldtype": "Data",
+      "read_only": 1,
+      "no_copy": 1
+    },
+    {
+      "fieldname": "printed_pages",
+      "label": "Printed Pages",
+      "fieldtype": "Data",
+      "read_only": 1,
+      "no_copy": 1
+    },
+    {
+      "fieldname": "packing_section",
+      "label": "Packing and courier handover",
+      "fieldtype": "Section Break"
+    },
+    {
+      "fieldname": "packed_on",
+      "label": "Packed On",
+      "fieldtype": "Datetime",
+      "read_only": 1,
+      "no_copy": 1
+    },
+    {
+      "fieldname": "packed_by",
+      "label": "Packed By",
+      "fieldtype": "Data",
+      "read_only": 1,
+      "no_copy": 1
+    },
+    {
+      "fieldname": "dispatch_column",
+      "label": "",
+      "fieldtype": "Column Break"
+    },
+    {
+      "fieldname": "handed_over_on",
+      "label": "Handed Over On",
+      "fieldtype": "Datetime",
+      "read_only": 1,
+      "no_copy": 1
+    },
+    {
+      "fieldname": "handed_over_by",
+      "label": "Handed Over By",
+      "fieldtype": "Data",
+      "read_only": 1,
+      "no_copy": 1
+    },
+    {
+      "fieldname": "dispatch_reference",
+      "label": "Dispatched Tracking Number",
+      "fieldtype": "Data",
+      "read_only": 1,
+      "no_copy": 1,
+      "unique": 1
+    },
+    {
+      "fieldname": "destination_address",
+      "fieldtype": "Small Text",
+      "label": "Printed Destination",
+      "read_only": 1
+    },
+    {
+      "fieldname": "decoded_address",
+      "fieldtype": "Small Text",
+      "label": "Decoded Destination",
+      "read_only": 1
+    },
+    {
+      "fieldname": "trace_section",
+      "fieldtype": "Section Break",
+      "label": "Courier and delivery details",
+      "collapsible": 1
+    },
+    {
+      "fieldname": "return_address",
+      "fieldtype": "Small Text",
+      "label": "Return Address"
+    },
+    {
+      "fieldname": "label_date",
+      "fieldtype": "Data",
+      "label": "Label Date"
+    },
+    {
+      "fieldname": "weight_kg",
+      "fieldtype": "Float",
+      "label": "Weight (kg)"
+    },
+    {
+      "fieldname": "reference_1",
+      "fieldtype": "Data",
+      "label": "Reference 1"
+    },
+    {
+      "fieldname": "reference_2",
+      "fieldtype": "Data",
+      "label": "Reference 2"
+    },
+    {
+      "fieldname": "column_trace_2",
+      "fieldtype": "Column Break"
+    },
+    {
+      "fieldname": "consignment_number",
+      "fieldtype": "Data",
+      "label": "Consignment Number"
+    },
+    {
+      "fieldname": "package_count",
+      "fieldtype": "Data",
+      "label": "Package Count"
+    },
+    {
+      "fieldname": "service_code",
+      "fieldtype": "Data",
+      "label": "Service Code"
+    },
+    {
+      "fieldname": "routing_details",
+      "fieldtype": "Small Text",
+      "label": "Routing Details"
+    },
+    {
+      "fieldname": "delivery_options",
+      "fieldtype": "Data",
+      "label": "Delivery Options"
+    },
+    {
+      "fieldname": "column_trace_3",
+      "fieldtype": "Column Break"
+    },
+    {
+      "fieldname": "transit_by",
+      "fieldtype": "Data",
+      "label": "Transit By"
+    },
+    {
+      "fieldname": "buyer_id",
+      "fieldtype": "Data",
+      "label": "Buyer ID"
+    },
+    {
+      "fieldname": "buyer_nickname",
+      "fieldtype": "Data",
+      "label": "Buyer Nickname"
+    },
+    {
+      "fieldname": "created_time",
+      "fieldtype": "Data",
+      "label": "Created Time"
+    },
+    {
+      "fieldname": "trace_text",
+      "fieldtype": "Section Break",
+      "label": "Source evidence",
+      "collapsible": 1
+    },
+    {
+      "fieldname": "label_details",
+      "fieldtype": "Long Text",
+      "label": "Original label and slip text",
+      "read_only": 1
+    }
+  ],
+  "permissions": [
+    {
+      "role": "System Manager",
+      "read": 1,
+      "write": 1,
+      "create": 1,
+      "delete": 1,
+      "report": 1,
+      "export": 1
+    },
+    {
+      "role": "Sales Manager",
+      "read": 1,
+      "write": 1,
+      "create": 1,
+      "report": 1,
+      "export": 1
+    }
+  ],
+  "autoname": "format:C360-ORD-{#####}",
+  "title_field": "recipient_name",
+  "search_fields": "tracking_number,external_order_id,consignment_number,reference_1,reference_2"
+}

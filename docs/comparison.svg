@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1000 236" role="img" aria-label="Example showing one matched item and one missing ERPNext item">
+<rect width="1000" height="236" rx="18" fill="#f2f3fa"/>
+<g font-family="DejaVu Sans,sans-serif" fill="#20284a">
+<text x="30" y="40" font-weight="bold" font-size="21">Item comparison</text>
+<text x="969" y="38" text-anchor="end" font-size="13" fill="#5a6180">SAMPLE DATA   /   2 ITEMS</text>
+<rect x="24" y="60" width="952" height="157" rx="10" fill="white"/>
+<path d="M24 70Q24 60 34 60H966Q976 60 976 70V102H24Z" fill="#e1e5f6"/>
+<path d="M24 159H976" stroke="#e1e5f6"/>
+<g font-size="14" font-weight="bold"><text x="44" y="86">Source item</text><text x="302" y="86">Contribution SKU</text><text x="520" y="86">ERPNext item</text><text x="802" y="86">Barcode match</text></g>
+<g font-size="16"><text x="44" y="137">Duvet · King</text><text x="302" y="137">DUV-K-01</text><text x="520" y="137">BED-100 · King duvet</text><text x="44" y="194">Pillow · Standard</text><text x="302" y="194">PIL-S-02</text><text x="520" y="194" fill="#6040be">Select item</text></g>
+<rect x="790" y="115" width="150" height="31" rx="15" fill="#d5f6e8"/><rect x="790" y="172" width="150" height="31" rx="15" fill="#ffefd5"/>
+<g font-weight="bold" font-size="14" text-anchor="middle"><text x="865" y="136" fill="#08604d">DUV-K-01</text><text x="865" y="193" fill="#89441c">Missing</text></g>
+</g></svg>

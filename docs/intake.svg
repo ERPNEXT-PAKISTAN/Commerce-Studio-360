@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1000 238" role="img" aria-label="Marketplace files and API requests flow to review and then one draft per approved order">
+<rect width="1000" height="238" rx="20" fill="#151936"/>
+<g font-family="DejaVu Sans,sans-serif">
+<text x="34" y="43" font-size="14" fill="#b6bcff" letter-spacing="3">COMMERCE STUDIO 360   /   ORDER IMPORT</text>
+<g fill="#2b3052"><rect x="34" y="70" width="262" height="58" rx="10"/><rect x="34" y="138" width="262" height="58" rx="10"/></g>
+<path d="M296 98H327V167H296M327 132H367m-8 -8 8 8 -8 8M630 132H701m-8 -8 8 8 -8 8" fill="none" stroke="#98a6ff" stroke-width="3"/>
+<rect x="373" y="70" width="257" height="126" rx="12" fill="#6845ce"/><rect x="709" y="70" width="257" height="126" rx="12" fill="#104f52"/>
+<g fill="#fff" font-size="18" font-weight="bold"><text x="54" y="105">PDF · CSV · XLSX</text><text x="54" y="174">API · WooCommerce</text><text x="397" y="121">Review orders</text><text x="731" y="121">ERPNext draft</text></g>
+<g font-size="15" fill="#e6e9ff"><text x="397" y="151">Check SKUs and quantities</text><text x="731" y="151">One per approved order</text></g></g></svg>

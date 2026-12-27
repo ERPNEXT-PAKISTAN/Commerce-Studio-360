@@ -1,0 +1,118 @@
+{
+  "doctype": "DocType",
+  "name": "Commerce Settings",
+  "module": "Commerce Studio 360",
+  "custom": 0,
+  "istable": 0,
+  "engine": "InnoDB",
+  "track_changes": 1,
+  "field_order": [
+    "commerce_settings_section_1",
+    "max_interactive_pages",
+    "max_file_mb",
+    "commerce_settings_column_1_2",
+    "max_archive_entries",
+    "max_uncompressed_mb",
+    "commerce_settings_column_1_3",
+    "max_concurrent_jobs",
+    "retention_days",
+    "dispatch_section",
+    "block_stock_shortage",
+    "require_packing"
+  ],
+  "fields": [
+    {
+      "fieldname": "commerce_settings_section_1",
+      "fieldtype": "Section Break",
+      "label": "Import Limits and Retention"
+    },
+    {
+      "fieldname": "max_interactive_pages",
+      "fieldtype": "Int",
+      "label": "Maximum Interactive PDF Pages",
+      "default": "20",
+      "reqd": 1
+    },
+    {
+      "fieldname": "max_file_mb",
+      "fieldtype": "Int",
+      "label": "Maximum File Size MB",
+      "default": "100",
+      "reqd": 1
+    },
+    {
+      "fieldname": "commerce_settings_column_1_2",
+      "fieldtype": "Column Break"
+    },
+    {
+      "fieldname": "max_archive_entries",
+      "fieldtype": "Int",
+      "label": "Maximum ZIP Entries",
+      "default": "100",
+      "reqd": 1
+    },
+    {
+      "fieldname": "max_uncompressed_mb",
+      "fieldtype": "Int",
+      "label": "Maximum ZIP Uncompressed MB",
+      "default": "250",
+      "reqd": 1
+    },
+    {
+      "fieldname": "commerce_settings_column_1_3",
+      "fieldtype": "Column Break"
+    },
+    {
+      "fieldname": "max_concurrent_jobs",
+      "fieldtype": "Int",
+      "label": "Maximum Concurrent Import Jobs",
+      "default": "2",
+      "reqd": 1
+    },
+    {
+      "fieldname": "retention_days",
+      "fieldtype": "Int",
+      "label": "Source Retention Days",
+      "default": "90",
+      "reqd": 1
+    },
+    {
+      "fieldname": "dispatch_section",
+      "label": "Dispatch controls",
+      "fieldtype": "Section Break"
+    },
+    {
+      "fieldname": "block_stock_shortage",
+      "label": "Block approval and packing on insufficient stock",
+      "fieldtype": "Check",
+      "default": "0"
+    },
+    {
+      "fieldname": "require_packing",
+      "label": "Require barcode packing and courier handover in the order workflow",
+      "fieldtype": "Check",
+      "default": "0"
+    }
+  ],
+  "permissions": [
+    {
+      "role": "System Manager",
+      "read": 1,
+      "write": 1,
+      "create": 1,
+      "delete": 1,
+      "report": 1,
+      "export": 1
+    },
+    {
+      "role": "Sales Manager",
+      "read": 1,
+      "write": 1,
+      "create": 1,
+      "delete": 1,
+      "report": 1,
+      "export": 1
+    }
+  ],
+  "issingle": 1
+}

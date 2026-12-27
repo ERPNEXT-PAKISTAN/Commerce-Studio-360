@@ -1,0 +1,105 @@
+{
+  "doctype": "DocType",
+  "name": "Item Ecommerce SKU",
+  "module": "Commerce Studio 360",
+  "custom": 0,
+  "istable": 1,
+  "editable_grid": 1,
+  "engine": "InnoDB",
+  "track_changes": 1,
+  "field_order": [
+    "customer",
+    "store",
+    "marketplace",
+    "external_sku",
+    "seller_sku",
+    "contribution_sku",
+    "attributes",
+    "barcode",
+    "marketplace_product_id",
+    "platform_variant_id",
+    "external_product_name",
+    "external_variant",
+    "enabled"
+  ],
+  "fields": [
+    {
+      "fieldname": "customer",
+      "fieldtype": "Link",
+      "label": "Reseller (ERPNext Customer)",
+      "options": "Customer",
+      "reqd": 1,
+      "in_list_view": 1
+    },
+    {
+      "fieldname": "store",
+      "fieldtype": "Link",
+      "label": "Shop / Store",
+      "options": "Commerce Store",
+      "in_list_view": 1
+    },
+    {
+      "fieldname": "marketplace",
+      "fieldtype": "Data",
+      "label": "Marketplace",
+      "in_list_view": 1
+    },
+    {
+      "fieldname": "external_sku",
+      "fieldtype": "Data",
+      "label": "External SKU",
+      "in_list_view": 1
+    },
+    {
+      "fieldname": "seller_sku",
+      "fieldtype": "Data",
+      "label": "Seller SKU",
+      "in_list_view": 1
+    },
+    {
+      "fieldname": "barcode",
+      "fieldtype": "Data",
+      "label": "Barcode"
+    },
+    {
+      "fieldname": "marketplace_product_id",
+      "fieldtype": "Data",
+      "label": "Marketplace Product ID"
+    },
+    {
+      "fieldname": "platform_variant_id",
+      "fieldtype": "Data",
+      "label": "Platform Variant ID"
+    },
+    {
+      "fieldname": "external_product_name",
+      "label": "PDF Product Name",
+      "fieldtype": "Small Text",
+      "description": "Copy the exact imported text. Name matching requires the same variant, including a blank variant."
+    },
+    {
+      "fieldname": "external_variant",
+      "label": "PDF Variant",
+      "fieldtype": "Small Text",
+      "description": "Copy the exact imported text. Name matching requires the same variant, including a blank variant."
+    },
+    {
+      "fieldname": "enabled",
+      "fieldtype": "Check",
+      "label": "Use for automatic matching",
+      "default": "1",
+      "in_list_view": 1
+    },
+    {
+      "fieldname": "contribution_sku",
+      "fieldtype": "Small Text",
+      "label": "Contribution SKU"
+    },
+    {
+      "fieldname": "attributes",
+      "fieldtype": "Small Text",
+      "label": "Attributes"
+    }
+  ],
+  "permissions": []
+}

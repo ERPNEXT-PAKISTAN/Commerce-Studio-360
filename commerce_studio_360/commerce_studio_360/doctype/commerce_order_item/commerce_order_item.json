@@ -1,0 +1,123 @@
+{
+  "doctype": "DocType",
+  "name": "Commerce Order Item",
+  "module": "Commerce Studio 360",
+  "custom": 0,
+  "istable": 1,
+  "engine": "InnoDB",
+  "track_changes": 1,
+  "field_order": [
+    "external_sku",
+    "seller_sku",
+    "contribution_sku",
+    "attributes",
+    "barcode",
+    "item_code",
+    "product_name",
+    "qty",
+    "uom",
+    "marketplace_retail_price",
+    "wholesale_rate",
+    "variant",
+    "match_checked_by",
+    "match_checked_on",
+    "checked_source"
+  ],
+  "fields": [
+    {
+      "fieldname": "external_sku",
+      "fieldtype": "Data",
+      "label": "External SKU",
+      "in_list_view": 1
+    },
+    {
+      "fieldname": "seller_sku",
+      "fieldtype": "Data",
+      "label": "Seller SKU"
+    },
+    {
+      "fieldname": "barcode",
+      "fieldtype": "Data",
+      "label": "Product Barcode"
+    },
+    {
+      "fieldname": "item_code",
+      "fieldtype": "Link",
+      "label": "ERPNext Item",
+      "options": "Item",
+      "in_list_view": 1
+    },
+    {
+      "fieldname": "product_name",
+      "fieldtype": "Small Text",
+      "label": "Product Name"
+    },
+    {
+      "fieldname": "qty",
+      "fieldtype": "Float",
+      "label": "Quantity",
+      "in_list_view": 1
+    },
+    {
+      "fieldname": "uom",
+      "fieldtype": "Link",
+      "label": "UOM",
+      "options": "UOM"
+    },
+    {
+      "fieldname": "marketplace_retail_price",
+      "fieldtype": "Currency",
+      "label": "Marketplace Retail Price",
+      "in_list_view": 1
+    },
+    {
+      "fieldname": "wholesale_rate",
+      "fieldtype": "Currency",
+      "label": "Wholesale Rate",
+      "in_list_view": 1
+    },
+    {
+      "fieldname": "variant",
+      "fieldtype": "Data",
+      "label": "Source Variant"
+    },
+    {
+      "fieldname": "match_checked_by",
+      "label": "Item checked by",
+      "fieldtype": "Link",
+      "read_only": 1,
+      "no_copy": 1,
+      "hidden": 1,
+      "options": "User"
+    },
+    {
+      "fieldname": "match_checked_on",
+      "label": "Item checked on",
+      "fieldtype": "Datetime",
+      "read_only": 1,
+      "no_copy": 1,
+      "hidden": 1
+    },
+    {
+      "fieldname": "checked_source",
+      "label": "Verified item snapshot",
+      "fieldtype": "Long Text",
+      "read_only": 1,
+      "no_copy": 1,
+      "hidden": 1
+    },
+    {
+      "fieldname": "contribution_sku",
+      "fieldtype": "Small Text",
+      "label": "Contribution SKU"
+    },
+    {
+      "fieldname": "attributes",
+      "fieldtype": "Small Text",
+      "label": "Attributes"
+    }
+  ],
+  "permissions": [],
+  "autoname": "hash",
+  "title_field": ""
+}

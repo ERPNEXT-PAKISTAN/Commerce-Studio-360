@@ -1,0 +1,36 @@
+from unittest import TestCase
+from unittest.mock import patch
+
+import frappe
+
+from commerce_studio_360 import submissions
+
+
+class TestSubmissions(TestCase):
+	@patch.object(submissions, "record")
+	def test_missing_items_need_attention(self, record):
+		submissions.findings(None, {"pages": [{}, {}], "orders": [{"items": []}, {"items": [{}]}]})
+		self.assertEqual(record.call_args.args[1], "Needs attention")
+		self.assertIn("1 without items", record.call_args.args[2])
+
+	@patch.object(submissions, "get")
+	@patch.object(submissions, "portal_stage")
+	def test_retry_does_not_submit_twice(self, stage, get):
+		get.return_value = frappe._dict(name="UP1", status="Submitted", reason="OK", batch="Batch1")
+		result = submissions.process("UP1", "submit")
+		self.assertTrue(result["closed"])
+		stage.assert_not_called()
+
+	@patch.object(submissions, "_portal_customer", return_value="A")
+	@patch("frappe.get_doc")
+	def test_other_account_denied(self, get_doc, customer):
+		get_doc.return_value = frappe._dict(customer="B", uploader=frappe.session.user)
+		with self.assertRaises(frappe.PermissionError):
+			submissions.get("UP1")
+
+	@patch.object(submissions, "get")
+	@patch("frappe.has_permission", return_value=True)
+	def test_manual_decision_requires_reason(self, permission, get):
+		get.return_value = frappe._dict(status="Manual review")
+		with self.assertRaises(frappe.ValidationError):
+			submissions.decide("UP1", "Rejected", "")

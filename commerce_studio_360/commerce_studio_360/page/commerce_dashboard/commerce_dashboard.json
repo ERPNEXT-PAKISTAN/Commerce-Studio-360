@@ -1,0 +1,17 @@
+{
+  "doctype": "Page",
+  "name": "commerce-dashboard",
+  "page_name": "commerce-dashboard",
+  "title": "Commerce Dashboard",
+  "module": "Commerce Studio 360",
+  "standard": "Yes",
+  "system_page": 0,
+  "roles": [
+    {
+      "role": "System Manager"
+    },
+    {
+      "role": "Sales Manager"
+    }
+  ]
+}

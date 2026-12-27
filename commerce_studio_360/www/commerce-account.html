@@ -1,0 +1,98 @@
+{% extends "templates/web.html" %}
+{% block page_content %}
+{% if guest %}
+<h1>My commerce account</h1><a href="/login?redirect-to=/commerce-account">Sign in to see your orders</a>
+{% elif not account %}
+<p>Ask your reseller administrator to link this login to one ERPNext Customer.</p>
+{% else %}
+<style>
+.ca{color:#243248;padding:24px 0;font-size:14px}
+.ca header,.ca nav,.ca form,.ca .tools{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+.ca header{padding:26px;background:linear-gradient(115deg,#42274f,#684470);border-radius:16px;color:white}
+.ca h1{color:white;font-size:26px;margin:4px 0;overflow-wrap:anywhere}
+.ca header div,.ca h2{margin-right:auto}
+.ca a{color:#08695f;font-weight:600}
+.ca button,.ca input,.ca header a,.ca form a{border:1px solid #dce3ec;border-radius:8px;padding:9px 12px;background:white;color:#493359}
+.ca button.active,.ca form button,.ca header a:first-of-type{background:#08776f;color:white;border-color:#08776f}
+.ca .metrics{display:grid;grid-template-columns:repeat(auto-fit,minmax(165px,1fr));gap:12px;margin:18px 0}
+.ca .metrics>*{border:1px solid #dce3ec;border-radius:12px;padding:16px}
+.ca strong{display:block;font-size:21px;color:#155d59}
+.ca section{margin-top:20px}
+.ca h2{font-size:21px;margin-bottom:0}
+.ca .grid{overflow:auto;max-height:58vh;border:1px solid #dce3ec;border-radius:10px;margin:14px 0}
+.ca table{width:100%;white-space:nowrap}
+.ca td,.ca th{padding:12px;border-bottom:1px solid #edf0f4}
+.ca th{background:#efeaf5;color:#543961;position:sticky;top:0}
+.ca tr:nth-child(even){background:#f8fafc}
+.ca .tag{background:#dff4ef;color:#145c54;border-radius:20px;padding:4px 9px}
+.ca .wait{background:#fff1ce;color:#845011}
+.ca label{margin:0}
+@media print{.ca nav,.ca form,.ca button,.ca .metrics,.ca header a,.ca input,body .navbar,body footer{display:none!important}.ca .grid{overflow:visible;max-height:none}.ca table{font-size:10px;white-space:normal}.ca td,.ca th{padding:4px}.ca h1,.ca header{color:black}}
+</style>
+<div class="ca">
+<header><div>RESELLER ACCOUNT<h1>{{ account.customer|e }}</h1></div>
+<a href="/commerce-order-upload">Upload orders</a><a href="/commerce-submissions">My uploads &amp; status</a><a href="/commerce-claims">Returns &amp; claims</a></header>
+<div class="metrics">
+<div>Imported orders<strong>{{ account.orders|length }}</strong></div>
+<div>Under review<strong>{{ account.pending }}</strong></div>
+<a href="/commerce-claims">Open claims<strong>{{ account.open_claims }}</strong></a>
+{% for b in account.outstanding %}<div>Invoice outstanding<strong>{{ b.currency|e }} {{ '%.2f'|format(b.value) }}</strong>{{ b.company|e }}</div>
+{% else %}<div>Invoice outstanding<strong>0.00</strong></div>{% endfor %}
+</div>
+<nav aria-label="Account sections">{% for key,title,kind,fields,labels in views %}<button data-view="{{ key }}">{{ title|e }} ({{ account[key]|length }})</button>{% endfor %}<button data-view="statement">Statement</button></nav>
+{% for key,title,kind,fields,labels in views %}
+<section id="{{ key }}">
+<div class="tools"><h2>{{ title|e }}</h2><input type="search" placeholder="Search {{ title|lower|e }}" aria-label="Search {{ title|e }}"></div>
+<div class="grid"><table><thead><tr>{% for label in labels.split('|') %}<th>{{ label }}</th>{% endfor %}{% if kind %}<th>Download</th>{% endif %}</tr></thead>
+<tbody>{% for row in account[key] %}<tr>
+{% for field in fields.split() %}{% set v = row[field] %}<td>
+{% if field in ('status','progress') %}<span class="tag {{ 'wait' if v in ('Under review','Overdue','Unpaid','Rejected') else '' }}">{{ v|e }}</span>
+{% elif field in ('grand_total','outstanding_amount','value') %}{{ '%.2f'|format(v or 0) }}
+{% else %}{{ (v or '—')|e }}{% endif %}</td>{% endfor %}
+{% if kind %}<td><a href="/api/method/commerce_studio_360.customer_pdf.download?kind={{ kind }}&amp;name={{ row.name|urlencode }}">Customer PDF ↓</a> · <a href="/api/method/commerce_studio_360.account.document?kind={{ kind }}&amp;name={{ row.name|urlencode }}">Standard PDF ↓</a></td>{% endif %}</tr>{% endfor %}</tbody></table></div>
+<p {% if account[key] %}hidden{% endif %}>No matching records.</p>
+</section>
+{% endfor %}
+<section id="statement">
+<div class="tools"><h2>Account statement</h2><button onclick="window.print()">Print statement</button></div>
+<p>{{ account.start or 'Beginning of account' }} through {{ account.end }}. Negative balances indicate credit. The ledger includes payments and adjustments that may still be unallocated to invoices.</p>
+<form action="/commerce-account#statement" method="get">
+<label>From <input type="date" name="start" value="{{ account.start }}"></label>
+<label>Through <input type="date" name="end" value="{{ account.end }}" required></label>
+<button>Apply dates</button><a href="/api/method/commerce_studio_360.customer_pdf.account_statement?{{ account.query|e }}">Statement PDF ↓</a><a href="/api/method/commerce_studio_360.account.export_statement?{{ account.query|e }}">Download displayed CSV</a></form>
+{% for ledger in account.ledger %}
+<h3 class="mt-4">{{ ledger.company|e }} · {{ ledger.currency|e }}</h3>
+<div class="grid"><table><thead><tr><th>Date</th><th>Type</th><th>Reference</th><th>Debit</th><th>Credit</th><th>Balance</th></tr></thead>
+<tbody><tr><td colspan="5">Opening balance</td><td>{{ '%.2f'|format(ledger.opening) }}</td></tr>
+{% for r in ledger.rows %}<tr><td>{{ r.date }}</td><td>{{ r.kind|e }}</td><td>{{ r.reference|e }}</td>{% for v in (r.debit,r.credit,r.balance) %}<td>{{ '%.2f'|format(v) }}</td>{% endfor %}</tr>{% endfor %}
+<tr><th colspan="5">Closing balance</th><th>{{ '%.2f'|format(ledger.balance) }}</th></tr></tbody></table></div>
+{% else %}<p>No posted entries through this date.</p>{% endfor %}
+</section>
+</div>
+<script>
+(()=>{
+ const root=document.querySelector('.ca');
+ function show(key){
+   root.querySelectorAll('section').forEach(s=>s.hidden=s.id!==key);
+   root.querySelectorAll('[data-view]').forEach(b=>{
+     const active=b.dataset.view===key;
+     b.classList.toggle('active',active);
+     b.setAttribute('aria-pressed',String(active));
+   });
+ }
+ const tabs=[...root.querySelectorAll('[data-view]')];
+ tabs.forEach(b=>b.onclick=()=>{show(b.dataset.view);history.replaceState(null,'','#'+b.dataset.view)});
+ const key=location.hash.slice(1);
+ show(tabs.some(b=>b.dataset.view===key)?key:'orders');
+ root.querySelectorAll('input[type=search]').forEach(input=>input.oninput=()=>{
+   const section=input.closest('section');
+   section.querySelectorAll('tbody tr').forEach(tr=>tr.hidden=!tr.textContent.toLowerCase().includes(input.value.trim().toLowerCase()));
+   section.querySelector('p').hidden=!!section.querySelector('tbody tr:not([hidden])');
+ });
+ const [start,end]=root.querySelectorAll('input[type=date]');
+ start.onchange=()=>end.min=start.value;
+ start.onchange();
+})();
+</script>
+{% endif %}
+{% endblock %}

@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128" role="img" aria-label="Commerce Studio 360">
+  <defs><linearGradient id="g" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#6d28d9"/><stop offset="1" stop-color="#a855f7"/></linearGradient></defs>
+  <rect x="4" y="4" width="120" height="120" rx="30" fill="url(#g)"/>
+  <path d="M35 47h58l-6 46H41l-6-46Z" fill="none" stroke="#fff" stroke-width="7" stroke-linejoin="round"/>
+  <path d="M49 48V37a15 15 0 0 1 30 0v11" fill="none" stroke="#fff" stroke-width="7" stroke-linecap="round"/>
+  <path d="M51 71h26m-13-13v26" stroke="#fff" stroke-width="7" stroke-linecap="round"/>
+</svg>

@@ -1,0 +1,292 @@
+{
+  "doctype": "Sidebar",
+  "name": "Commerce Studio 360",
+  "title": "Commerce Studio 360",
+  "module": "Commerce Studio 360",
+  "app": "commerce_studio_360",
+  "standard": 1,
+  "header_icon": "shopping-cart",
+  "items": [
+    {
+      "type": "Link",
+      "label": "Home",
+      "link_to": "Commerce Studio 360",
+      "link_type": "Workspace",
+      "icon": "house"
+    },
+    {
+      "type": "Link",
+      "label": "Dashboard",
+      "link_type": "Page",
+      "link_to": "commerce-dashboard",
+      "child": 0,
+      "icon": "layout-dashboard"
+    },
+    {
+      "type": "Link",
+      "label": "Daily status",
+      "link_type": "Page",
+      "link_to": "commerce-daily",
+      "icon": "calendar"
+    },
+    {
+      "type": "Link",
+      "label": "Order board",
+      "link_type": "Page",
+      "link_to": "commerce-board",
+      "icon": "columns-3"
+    },
+    {
+      "type": "Link",
+      "label": "Dispatch Center",
+      "link_type": "Page",
+      "link_to": "commerce-dispatch",
+      "icon": "truck"
+    },
+    {
+      "type": "Link",
+      "label": "Import orders",
+      "link_type": "Page",
+      "link_to": "commerce-import-center",
+      "child": 0,
+      "icon": "upload"
+    },
+    {
+      "type": "Link",
+      "label": "Order register",
+      "link_type": "Page",
+      "link_to": "commerce-register",
+      "icon": "table"
+    },
+    {
+      "type": "Link",
+      "label": "Order processing",
+      "link_type": "Page",
+      "link_to": "commerce-orders",
+      "child": 0,
+      "icon": "list-checks"
+    },
+    {
+      "type": "Link",
+      "label": "Order status",
+      "link_type": "Page",
+      "link_to": "commerce-status",
+      "child": 0,
+      "icon": "clipboard-list"
+    },
+    {
+      "type": "Link",
+      "link_type": "Page",
+      "link_to": "commerce-claims",
+      "label": "Returns & Claims",
+      "icon": "undo-2"
+    },
+    {
+      "type": "Link",
+      "link_type": "DocType",
+      "link_to": "Commerce Claim",
+      "label": "Commerce Claim",
+      "icon": "undo-2"
+    },
+    {
+      "type": "Section Break",
+      "label": "Analytics",
+      "collapsible": 1,
+      "indent": 1,
+      "keep_closed": 0,
+      "icon": "chart-column"
+    },
+    {
+      "type": "Link",
+      "label": "Order trends",
+      "link_type": "Page",
+      "link_to": "commerce-trends",
+      "child": 1,
+      "icon": ""
+    },
+    {
+      "type": "Link",
+      "label": "Customer analysis",
+      "link_type": "Page",
+      "link_to": "commerce-customers",
+      "child": 1,
+      "icon": ""
+    },
+    {
+      "type": "Link",
+      "label": "Item comparison",
+      "link_type": "Page",
+      "link_to": "commerce-item-review",
+      "child": 1,
+      "icon": ""
+    },
+    {
+      "type": "Link",
+      "label": "Item performance",
+      "link_type": "Page",
+      "link_to": "commerce-items",
+      "child": 1,
+      "icon": ""
+    },
+    {
+      "type": "Link",
+      "label": "Marketplace analysis",
+      "link_type": "Page",
+      "link_to": "commerce-marketplaces",
+      "child": 1,
+      "icon": ""
+    },
+    {
+      "type": "Link",
+      "label": "Courier & shipping",
+      "link_type": "Page",
+      "link_to": "commerce-shipping",
+      "child": 1,
+      "icon": ""
+    },
+    {
+      "type": "Section Break",
+      "label": "Commerce records",
+      "collapsible": 1,
+      "indent": 1,
+      "keep_closed": 0,
+      "icon": "files"
+    },
+    {
+      "type": "Link",
+      "label": "Commerce Order",
+      "link_type": "DocType",
+      "link_to": "Commerce Order",
+      "child": 1,
+      "icon": ""
+    },
+    {
+      "type": "Link",
+      "label": "Commerce Import Batch",
+      "link_type": "DocType",
+      "link_to": "Commerce Import Batch",
+      "child": 1,
+      "icon": ""
+    },
+    {
+      "type": "Link",
+      "label": "Commerce Import Job",
+      "link_type": "DocType",
+      "link_to": "Commerce Import Job",
+      "child": 1,
+      "icon": ""
+    },
+    {
+      "type": "Section Break",
+      "label": "Customers and products",
+      "collapsible": 1,
+      "indent": 1,
+      "keep_closed": 1,
+      "icon": "package"
+    },
+    {
+      "type": "Link",
+      "label": "Customer",
+      "link_type": "DocType",
+      "link_to": "Customer",
+      "child": 1,
+      "icon": ""
+    },
+    {
+      "type": "Link",
+      "label": "Item",
+      "link_type": "DocType",
+      "link_to": "Item",
+      "child": 1,
+      "icon": ""
+    },
+    {
+      "type": "Link",
+      "label": "Item Price",
+      "link_type": "DocType",
+      "link_to": "Item Price",
+      "child": 1,
+      "icon": ""
+    },
+    {
+      "type": "Link",
+      "label": "Price List",
+      "link_type": "DocType",
+      "link_to": "Price List",
+      "child": 1,
+      "icon": ""
+    },
+    {
+      "type": "Section Break",
+      "label": "Fulfilment and payment",
+      "collapsible": 1,
+      "indent": 1,
+      "keep_closed": 1,
+      "icon": "truck"
+    },
+    {
+      "type": "Link",
+      "label": "Sales Order",
+      "link_type": "DocType",
+      "link_to": "Sales Order",
+      "child": 1,
+      "icon": ""
+    },
+    {
+      "type": "Link",
+      "label": "Delivery Note",
+      "link_type": "DocType",
+      "link_to": "Delivery Note",
+      "child": 1,
+      "icon": ""
+    },
+    {
+      "type": "Link",
+      "label": "Sales Invoice",
+      "link_type": "DocType",
+      "link_to": "Sales Invoice",
+      "child": 1,
+      "icon": ""
+    },
+    {
+      "type": "Link",
+      "label": "Payment Entry",
+      "link_type": "DocType",
+      "link_to": "Payment Entry",
+      "child": 1,
+      "icon": ""
+    },
+    {
+      "type": "Section Break",
+      "label": "Configuration",
+      "collapsible": 1,
+      "indent": 1,
+      "keep_closed": 1,
+      "icon": "settings"
+    },
+    {
+      "type": "Link",
+      "label": "Commerce Settings",
+      "link_type": "DocType",
+      "link_to": "Commerce Settings",
+      "child": 1,
+      "icon": ""
+    },
+    {
+      "type": "Link",
+      "label": "Commerce Import Template",
+      "link_type": "DocType",
+      "link_to": "Commerce Import Template",
+      "child": 1,
+      "icon": ""
+    },
+    {
+      "type": "Link",
+      "label": "Commerce Store",
+      "link_type": "DocType",
+      "link_to": "Commerce Store",
+      "child": 1,
+      "icon": ""
+    }
+  ]
+}

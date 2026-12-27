@@ -1,0 +1,223 @@
+frappe.CommerceRegister = class extends frappe.CommerceOperations {
+    constructor(...args){
+        super(...args);
+        if(this.route==='commerce-dispatch'){
+            this.selects.carrier=$('<select class="form-control" aria-label="Courier">').appendTo(this.filters);
+        }
+        this.selected=new Set();
+        this.messages=new Map();
+        this.toolbar=$('<div class="co-footer">').insertBefore(this.body);
+        this.addStyle();
+    }
+    addStyle(){
+        if(document.querySelector('#co-register-css'))return;
+        $('<style id="co-register-css">').text(`
+        .co-sheet{max-height:66vh;overflow:auto}
+        .co-sheet thead{position:sticky;top:0;z-index:3;background:var(--card-bg)}
+        .co-sheet td,.co-sheet th{padding:9px 12px}
+        .co-sheet .co-steps td{padding-top:3px;border-bottom:1px solid var(--border-color)}
+        .co-sheet .co-steps div{display:flex;gap:6px;align-items:center;position:sticky;left:0;flex-wrap:wrap;max-width:85vw}
+        .co-sheet .co-steps span{font-size:11px;color:var(--text-muted);padding:4px}
+        .co-sheet .co-steps .done{color:#16805c}
+        .co-sheet .picked{background:var(--control-bg)}
+        .co-sheet input{accent-color:#6844bc;width:16px;height:16px}
+        .co-sheet .co-steps button{margin:1px}
+        `).appendTo('head');
+    }
+    async load(){
+        if(['commerce-board','commerce-dispatch'].includes(this.route)){
+            const {message}=await frappe.call('commerce_studio_360.analysis.facts');
+            this.facts=new Map(message.map(r=>[r.order,r]));
+        }
+        await super.load();
+    }
+    progress(r){
+        const stages=['Upload','Review','Approve','Sales Order','Print courier PDF','Delivery Note','Sales Invoice','Payment','Complete'];
+        const step=r.action==='Rejected'?-1:/Review/.test(r.action)?1:/Approve/.test(r.action)?2:/Sales Order/.test(r.action)?3:/PDF/.test(r.action)?4:/packing|Delivery/.test(r.action)?5:/handover/.test(r.action)?6:/Invoice|invoices/.test(r.action)?6:/payment/i.test(r.action)?7:8;
+        return {stages,step};
+    }
+    board(rows,button){
+        const grid=$('<div class="co-board">').appendTo(this.body.empty());
+        if(!rows.length)grid.append('<p class="co-empty">No matching orders.</p>');
+        for(const r of rows){
+            const info=this.facts.get(r.name);
+            const card=$('<article>').toggleClass('picked',this.selected.has(r.name)).appendTo(grid);
+            const header=$('<header>').appendTo(card);
+            const link=(el,dt,key)=>{if(key)el.append(frappe.utils.get_form_link(dt,key,true))};
+            $('<input type="checkbox">').attr('aria-label','Select '+r.name).prop('checked',this.selected.has(r.name))
+                .change(()=>{if(this.selected.has(r.name))this.selected.delete(r.name);else this.selected.add(r.name);this.render()}).appendTo(header);
+            link(header,'Commerce Order',r.name);
+            header.append(frappe.commerceBadge(r.status));
+            $('<h4>').text(r.customer).appendTo(card);
+            $('<p>').text([info?.date,r.marketplace,r.external_order_id].filter(Boolean).join(' · ')).appendTo(card);
+            const items=$('<div class="co-lines">').appendTo(card);
+            for(const row of info?.lines||[]){
+                const line=$('<div>').appendTo(items);
+                if(row.mapped)link(line,'Item',row.item);
+                else $('<span>').text(row.item+' · Check item').appendTo(line);
+                $('<strong>').text('× '+row.qty).appendTo(line);
+            }
+            if(!info?.lines.length)items.text('No items mapped');
+            $('<p>').text([r.carrier,r.tracking_number].filter(Boolean).join(' · ')||'No tracking number').appendTo(card);
+            const badges=$('<div class="co-links">').appendTo(card);
+            for(const text of [r.sales_status,r.print_status,r.payment].filter(Boolean))badges.append(frappe.commerceBadge(text));
+            const docs=$('<div class="co-links">').appendTo(card);
+            link(docs,'Commerce Import Batch',r.import_batch);
+            link(docs,'Sales Order',r.sales_order);
+            for(const [dt,list] of [['Delivery Note',r.deliveries],['Sales Invoice',r.invoices],['Payment Entry',r.payments]]){
+                for(const doc of list||[])link(docs,dt,doc.name);
+            }
+            const {stages,step}=this.progress(r);
+            const trail=$('<div class="co-trail">').appendTo(card);
+            stages.forEach((label,i)=>{
+                const done=i<step||r.action==='Complete';
+                $('<span>').text((done?'✓ ':'')+label).toggleClass('done',done)
+                    .toggleClass('active',!done&&i===step).appendTo(trail);
+            });
+            const actions=$('<footer>').appendTo(card);
+            if(['Complete','Rejected'].includes(r.action))actions.append(frappe.commerceBadge(r.action));
+            else button(actions,r.action,()=>this.act(r)).addClass('co-action').attr('data-tone',frappe.commerceTone(r.action));
+            if(!r.sales_order && ['Reviewed','Ready for Draft'].includes(r.status))button(actions,'Edit review',()=>this.review(r.name));
+            if(r.pdf && r.action!=='Print PDF')button(actions,r.printed_on?'Reprint':'Preview PDF',()=>this.print(r));
+            if(this.route==='commerce-dispatch'){
+                button(actions,'Check stock',()=>this.pick([r]));
+                if(r.handed_over_on)actions.append(frappe.commerceBadge('Handed over'));
+                else if(r.packed_on)actions.append(frappe.commerceBadge('Packed'));
+                if(r.printed_on&&!r.handed_over_on && r.action!=='Check delivery' && (!r.packed_on || r.action==='Courier handover' || r.deliveries.some(d=>d.docstatus===1))){
+                    const action=r.packed_on?'Courier handover':'Verify packing';
+                    if(r.action!==action)button(actions,action,()=>this.act({...r,action,manual:true}));
+                }
+            }
+            if(this.messages.has(r.name))$('<small>').text(this.messages.get(r.name)).appendTo(card);
+        }
+    }
+    async pick(rows){
+        const {message}=await frappe.call('commerce_studio_360.fulfilment.picking',{names:JSON.stringify(rows.map(r=>r.name))});
+        this.sheet('Picking list',['Warehouse','Item','Unit','Required','On hand','Reserved','Available','Shortage'],
+            message.map(r=>[r.warehouse,r.item,r.unit,r.qty,r.actual,r.reserved,r.available,r.shortage]));
+    }
+    manifest(rows){
+        this.sheet('Courier manifest',['Courier','Tracking','Customer','Order','Sales Order','Packed','Handed over'],
+            rows.map(r=>[r.carrier,r.tracking_number,r.customer,r.name,r.sales_order,r.packed_on,r.handed_over_on]));
+    }
+    sheet(title,columns,rows){
+        const dlg=new frappe.ui.Dialog({title,size:'extra-large',fields:[{fieldtype:'HTML',fieldname:'sheet'}]});
+        const table=$('<table class="table table-bordered">').appendTo(dlg.fields_dict.sheet.$wrapper);
+        const head=$('<tr>').appendTo(table);
+        columns.forEach(c=>$('<th>').text(c).appendTo(head));
+        for(const row of rows){
+            const tr=$('<tr>').appendTo(table);
+            row.forEach((v,i)=>$('<td>').text(v??'—').toggleClass('text-danger',columns[i]==='Shortage'&&v>0).appendTo(tr));
+        }
+        dlg.set_primary_action('Print',()=>{
+            const w=window.open('','_blank');
+            if(!w)return frappe.msgprint('Allow the print window first');
+            w.document.title=title;
+            w.document.body.innerHTML='<style>body{font:14px sans-serif}table{border-collapse:collapse}th,td{border:1px solid #ccc;padding:8px}</style>';
+            w.document.body.append($('<h2>').text(title)[0],table[0].cloneNode(true));w.print();
+        });
+        dlg.show();
+    }
+    async labels(rows){
+        const {message}=await frappe.call('commerce_studio_360.fulfilment.labels',{names:JSON.stringify(rows.map(r=>r.name)),freeze:true});
+        const dlg=new frappe.ui.Dialog({title:'Original courier documents · '+message.count+' orders',size:'extra-large',
+            fields:[{fieldtype:'HTML',fieldname:'preview'}]});
+        const url=URL.createObjectURL(new Blob([Uint8Array.from(atob(message.pdf),c=>c.charCodeAt(0))],{type:'application/pdf'}));
+        const frame=$('<iframe title="Selected orders" style="width:100%;height:60vh;border:0">').attr('src',url).appendTo(dlg.fields_dict.preview.$wrapper);
+        dlg.set_primary_action('Confirm all printed',()=>frappe.confirm('Did every selected document print successfully?',async()=>{
+            await frappe.call('commerce_studio_360.fulfilment.confirm_labels',{token:message.token});
+            dlg.hide();this.selected.clear();await this.load();
+        }));
+        dlg.set_secondary_action_label('Print PDF');
+        dlg.set_secondary_action(()=>{try{frame[0].contentWindow.print()}catch(e){window.open(url,'_blank')}dlg.get_primary_btn().prop('disabled',false)});
+        dlg.onhide=()=>URL.revokeObjectURL(url);
+        dlg.show();dlg.get_primary_btn().prop('disabled',true);
+    }
+    render(){
+        const query=this.search.val().trim().toLowerCase();
+        const rows=this.rows.filter(r=>JSON.stringify([r,this.facts?.get(r.name)]).toLowerCase().includes(query)&&
+            Object.entries(this.selects).every(([k,el])=>!el.val()||r[k]===el.val()));
+        const chosen=rows.filter(r=>this.selected.has(r.name));
+        const button=(el,text,fn)=>$('<button class="btn btn-default btn-sm">').text(text).click(fn).appendTo(el);
+        this.toolbar.empty();
+        button(this.toolbar,'Upload',()=>frappe.set_route('commerce-import-center'));
+        button(this.toolbar,'Select all filtered',()=>{this.selected=new Set(rows.map(r=>r.name));this.render()});
+        button(this.toolbar,'Clear',()=>{this.selected.clear();this.render()});
+        $('<b>').text(chosen.length+' of '+rows.length+' selected').appendTo(this.toolbar);
+        for(const [title,action] of [['Review next','Review'],['Approve selected','Approve for Draft'],['Create drafts','Create Sales Order Draft'],['Print next','Print PDF']]){
+            const eligible=chosen.filter(r=>r.action===action);
+            button(this.toolbar,title+' ('+eligible.length+')',()=>{
+                if(['Review','Print PDF'].includes(action))return this.act(eligible[0]);
+                frappe.confirm(this.esc(title)+' · '+eligible.length+' eligible orders?<br>'+eligible.map(r=>this.esc(r.name)).join(', '),async()=>{
+                    this.toolbar.find('button').prop('disabled',true);
+                    this.messages.clear();
+                    try{
+                        for(const r of eligible){
+                            try{
+                                const current=(await this.api('orders',{order:r.name}))[0];
+                                if(!current||current.action!==action)throw Error('Status changed');
+                                const method=action==='Approve for Draft'?'mark_order_ready_for_draft':'create_sales_order_draft';
+                                await frappe.call('commerce_studio_360.api.'+method,{order_name:r.name});
+                                this.messages.set(r.name,'Saved');
+                            }catch(e){this.messages.set(r.name,'Skipped · check this order')}
+                        }
+                    }finally{await this.load()}
+                });
+            }).prop('disabled',!eligible.length);
+        }
+        const other=chosen.filter(r=>!['Review','Approve for Draft','Create Sales Order Draft','Print PDF','Rejected','Complete'].includes(r.action));
+        if(other.length){
+            const actions=$('<select class="form-control" aria-label="Process selected orders" style="width:auto">').appendTo(this.toolbar);
+            for(const label of new Set(other.map(r=>r.action))){
+                actions.append(new Option(label+' ('+other.filter(r=>r.action===label).length+')',label));
+            }
+            button(this.toolbar,'Open next',()=>this.act(other.find(r=>r.action===actions.val())));
+        }
+        if(this.route==='commerce-dispatch'){
+            button(this.toolbar,'Picking list',()=>this.pick(chosen)).prop('disabled',!chosen.length);
+            const printable=chosen.filter(r=>r.action==='Print PDF');
+            button(this.toolbar,'Bulk PDF ('+printable.length+')',()=>this.labels(printable)).prop('disabled',!printable.length);
+            button(this.toolbar,'Manifest',()=>this.manifest(chosen)).prop('disabled',!chosen.length);
+            return this.board(rows,button);
+        }
+        if(this.route==='commerce-board')return this.board(rows,button);
+        const box=$('<div class="co-table co-sheet">').appendTo(this.body.empty());
+        const table=$('<table>').appendTo(box);
+        const header=$('<tr>').appendTo($('<thead>').appendTo(table));
+        const toggle=$('<input type="checkbox" aria-label="Select all filtered orders">').appendTo($('<th>').appendTo(header));
+        toggle.prop('checked',!!rows.length && chosen.length===rows.length).prop('indeterminate',chosen.length>0&&chosen.length<rows.length)
+            .on('change',()=>{this.selected=new Set(toggle.prop('checked')?rows.map(r=>r.name):[]);this.render()});
+        for(const label of ['Order','Customer','Marketplace / reference','Status','Courier / tracking','Print','Sales Order','Delivery Note','Invoice','Payment']){
+            $('<th>').text(label).appendTo(header);
+        }
+        const tbody=$('<tbody>').appendTo(table);
+        for(const r of rows){
+            const tr=$('<tr>').toggleClass('picked',this.selected.has(r.name)).appendTo(tbody);
+            const cell=()=>$('<td>').appendTo(tr);
+            const link=(el,dt,key)=>{if(key)$(frappe.utils.get_form_link(dt,key,true)).appendTo(el)};
+            $('<input type="checkbox">').attr('aria-label',r.name).prop('checked',this.selected.has(r.name)).change(()=>{
+                const top=box.scrollTop(),left=box.scrollLeft();
+                if(this.selected.has(r.name))this.selected.delete(r.name);else this.selected.add(r.name);
+                this.render();this.body.find('.co-sheet').scrollTop(top).scrollLeft(left);
+            }).appendTo(cell());
+            link(cell(),'Commerce Order',r.name);cell().text(r.customer);
+            const dual=(a,b)=>$('<small>').text(b||'—').appendTo(cell().text(a||'—'));
+            dual(r.marketplace,r.external_order_id);cell().append(frappe.commerceBadge(r.sales_status||r.status));dual(r.carrier,r.tracking_number);
+            cell().append(frappe.commerceBadge(r.print_status));link(cell(),'Sales Order',r.sales_order);
+            for(const [dt,list] of [['Delivery Note',r.deliveries],['Sales Invoice',r.invoices],['Payment Entry',r.payments]]){
+                const el=cell();if(dt==='Payment Entry')el.append(frappe.commerceBadge(r.payment));
+                for(const doc of list||[]){link(el,dt,doc.name);el.append('<br>')}
+            }
+            const strip=$('<div>').appendTo($('<td colspan="11">').appendTo($('<tr class="co-steps">').appendTo(tbody)));
+            const {stages,step}=this.progress(r);
+            stages.forEach((label,i)=>{
+                if(i===step && !['Complete','Rejected'].includes(r.action))button(strip,r.action,()=>this.act(r)).addClass('co-action').attr('data-tone',frappe.commerceTone(r.action));
+                else $('<span>').toggleClass('done',i<step||r.action==='Complete').text((i<step?'✓ ':'')+label).appendTo(strip);
+            });
+            if(r.pdf && step!==4)button(strip,r.printed_on?'Reprint':'Preview PDF',()=>this.print(r));
+            if(['Reviewed','Ready for Draft'].includes(r.status))button(strip,'Edit review',()=>this.review(r.name));
+            if(this.messages.has(r.name))$('<b>').text(this.messages.get(r.name)).appendTo(strip);
+        }
+        if(!rows.length)box.append('No orders match these filters.');
+    }
+};

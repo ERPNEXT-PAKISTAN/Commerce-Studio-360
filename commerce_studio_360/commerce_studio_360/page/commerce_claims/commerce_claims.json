@@ -1,0 +1,17 @@
+{
+  "doctype": "Page",
+  "name": "commerce-claims",
+  "page_name": "commerce-claims",
+  "title": "Returns & Claims",
+  "module": "Commerce Studio 360",
+  "standard": "Yes",
+  "system_page": 0,
+  "roles": [
+    {
+      "role": "System Manager"
+    },
+    {
+      "role": "Sales Manager"
+    }
+  ]
+}

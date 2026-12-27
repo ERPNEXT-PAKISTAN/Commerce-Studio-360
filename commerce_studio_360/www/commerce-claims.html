@@ -1,0 +1,69 @@
+{% extends "templates/web.html" %}
+{% block page_content %}
+<style>
+.claims{max-width:1020px;margin:32px auto;padding:16px}.claims form{display:grid;grid-template-columns:repeat(auto-fit,minmax(250px,1fr));gap:14px;border:1px solid #ded7df;padding:22px;border-radius:14px;margin-bottom:22px}
+.claims label{font-weight:600}.claims .wide{grid-column:1/-1}.claims button{background:#006f69;color:white;border:none;padding:12px;border-radius:8px}.claims th{background:#61405e;color:white}.claims table{width:100%}.claims td,.claims th{padding:12px;border-bottom:1px solid #ddd}
+</style>
+<div class="claims">
+<h1>Returns and claims</h1>
+{% if guest %}<a href="/login?redirect-to=/commerce-claims">Sign in to view your orders</a>
+{% elif not customer %}<p>Please use a login linked to your customer account.</p>
+{% else %}
+<p>{{ customer | e }} · <a href="/commerce-account">My account</a> · <a href="/commerce-order-upload">Upload orders</a></p>
+<p>Choose one item per request. For a replacement, enter the quantity you need replaced.</p>
+<form id="new-claim">
+<label>Order<select required name="order" class="form-control"></select></label>
+<label>Product<select required name="item" class="form-control"></select></label>
+<label>Quantity<input name="qty" required type="number" min="0.001" step="any" value="1" class="form-control"></label>
+<label>Request<select name="request_type" class="form-control"><option>Return and credit</option><option>Return only</option><option>Replacement</option><option>Credit only</option><option>Other issue</option></select></label>
+<label>Reason<select name="reason" class="form-control"><option>Damaged</option><option>Wrong product</option><option>Missing item</option><option>Wrong quantity</option><option>Quality issue</option><option>Other</option></select></label>
+<label class="wide">What happened?<textarea class="form-control" name="details" required maxlength="2000"></textarea></label>
+<button disabled>Send request</button><span role="status" id="claim-message"></span>
+</form>
+<h2>My claims</h2>
+<div style="overflow:auto"><table><thead><tr><th>Reference</th><th>Order</th><th>Product</th><th>Request</th><th>Status</th><th>Response</th></tr></thead><tbody id="history"></tbody></table></div>
+<script>
+frappe.ready(function(){
+    const form=document.getElementById('new-claim'), fields=form.elements, button=form.querySelector('button');
+    const msg=document.getElementById('claim-message'),history=document.getElementById('history');
+    let data;
+    async function call(method,args={}){
+        const response=await fetch('/api/method/commerce_studio_360.claims.'+method,{method:'POST',
+            headers:{'X-Frappe-CSRF-Token':frappe.csrf_token},body:new URLSearchParams(args)});
+        const result=await response.json();
+        if(!response.ok||result.exc)throw Error('Check your login, order and remaining quantity.');
+        return result.message;
+    }
+    function products(){
+        fields.item.replaceChildren();
+        const totals=new Map();
+        for(const i of data.items[fields.order.value]||[])totals.set(i.item_code,(totals.get(i.item_code)||0)+i.qty);
+        for(const [item,qty] of totals)fields.item.add(new Option(item+' · '+qty+' ordered',item));
+        button.disabled=!totals.size;
+        if(!totals.size)fields.item.add(new Option('No mapped products',''));
+    }
+    async function refresh(){
+        data=await call('portal');
+        fields.order.replaceChildren();
+        for(const o of data.orders)fields.order.add(new Option([o.name,o.external_order_id].filter(Boolean).join(' · '),o.name));
+        products();history.replaceChildren();
+        for(const r of data.claims){
+            const line=history.insertRow();
+            for(const text of [r.name,r.commerce_order,r.item_code+' × '+r.qty,r.request_type,r.status,r.response])line.insertCell().textContent=text||'—';
+        }
+        if(!data.claims.length){const empty=history.insertRow().insertCell();empty.colSpan=6;empty.textContent='No claims yet.'}
+    }
+    fields.order.onchange=products;
+    form.onsubmit=async e=>{
+        e.preventDefault();button.disabled=true;
+        try {
+            const id=await call('request_claim',Object.fromEntries(new FormData(form)));
+            msg.textContent='Received · '+id;form.reset();await refresh();
+        }catch(error){msg.textContent=error.message;button.disabled=false}
+    };
+    refresh().catch(error=>msg.textContent=error.message);
+});
+</script>
+{% endif %}
+</div>
+{% endblock %}
