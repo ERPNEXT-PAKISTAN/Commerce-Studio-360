@@ -198,3 +198,19 @@ Open a batch and choose **Compare items**. Filter to the customer or product you
 - Check the source, tracking number, quantity, ERPNext item, unit and wholesale rate. Tick individual rows or use the header checkbox. Click **Save & verify selected**.
 
 Rows with warnings, existing selections or linked Sales Orders require individual review. If an order or price has changed, refresh and preview again. A missing wholesale price still requires correction before approval. This action does not approve an order or create a Sales Order.
+
+## Check orders before approval
+
+Open **Order Register**, filter by batch or customer, select up to 100 orders and choose **Check selected**. The dialog lists missing references, ERPNext items, quantities, warehouse, price list and wholesale rates. Missing tracking numbers are displayed separately. Duplicate tracking numbers block approval, draft creation, courier printing and handover. Matching ignores case, spaces and hyphens across active orders. Inspect the carrier labels and resolve duplicate orders before proceeding.
+
+Use **Fill missing prices** to copy available positive rates from the selling price list into checked orders. Existing positive rates stay unchanged. When a price is unavailable, maintain the ERPNext selling Item Price for the correct customer, unit and price list, then check again. Review updated orders before approving.
+
+**Approve selected** applies to reviewed orders. **Create drafts** applies to approved orders. Each dialog starts with all boxes clear. Check the warnings against the original PDF and select only the orders you intend to process. Each order is saved separately. A failure leaves earlier successful orders intact. ERPNext performs additional validation at save time. Draft creation does not submit the Sales Order.
+
+## Additional courier labels
+
+In **Commerce Settings → Courier PDF recognition**, add one literal rule per line, using the carrier name, printed heading and tracking field label separated by vertical bars.
+
+    Example Express | EXAMPLE PARCEL | Shipment no.
+
+For this example the heading must start a line. A line like `Shipment no. 0012345678` supplies the tracking number. The identifier must contain 8 to 32 letters, digits or hyphens. Use up to 40 rules. Ambiguous matches stay unresolved. A generic match requires manual verification and does not replace a built-in carrier parser. Preview the PDF again after changing rules. Existing orders are unchanged.

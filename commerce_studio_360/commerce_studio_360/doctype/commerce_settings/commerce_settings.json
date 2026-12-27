@@ -18,7 +18,9 @@
     "retention_days",
     "dispatch_section",
     "block_stock_shortage",
-    "require_packing"
+    "require_packing",
+    "courier_section",
+    "courier_rules"
   ],
   "fields": [
     {
@@ -92,6 +94,17 @@
       "label": "Require barcode packing and courier handover in the order workflow",
       "fieldtype": "Check",
       "default": "0"
+    },
+    {
+      "fieldname": "courier_section",
+      "fieldtype": "Section Break",
+      "label": "Courier PDF recognition"
+    },
+    {
+      "fieldname": "courier_rules",
+      "fieldtype": "Small Text",
+      "label": "Additional courier labels",
+      "description": "One rule per line. Enter carrier | printed heading | tracking label. Example: Example Express | EXAMPLE PARCEL | Shipment no. Use literal text only. Generic matches require manual review."
     }
   ],
   "permissions": [

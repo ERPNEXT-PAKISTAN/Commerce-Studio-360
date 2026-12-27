@@ -103,6 +103,8 @@ def preview(name: str, selection: str = ''):
     from pypdf import PdfWriter
     doc = frappe.get_doc('Commerce Order', name)
     doc.check_permission('read')
+    from commerce_studio_360.readiness import guard
+    guard(doc)
     reader, allowed, digest = source(doc)
     pages = list(dict.fromkeys(int(n) for n in selection.split(','))) if selection else allowed
     if not set(pages).issubset(allowed):
@@ -122,6 +124,8 @@ def preview(name: str, selection: str = ''):
 def confirm_print(name: str, token: str, reason: str = ''):
     doc = frappe.get_doc('Commerce Order', name, for_update=True)
     doc.check_permission('write')
+    from commerce_studio_360.readiness import guard
+    guard(doc)
     if doc.printed_on and not reason.strip():
         frappe.throw('Enter the reason for this reprint')
     event = frappe.cache.get_value('commerce-print:'+token)

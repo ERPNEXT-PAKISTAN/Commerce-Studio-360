@@ -133,6 +133,8 @@ def pack(name: str, scans: str):
 @frappe.whitelist(methods=['POST'])
 def handover(name: str, tracking: str):
     order,so = active(name)
+    from commerce_studio_360.readiness import guard
+    guard(order)
     if not order.packed_on or so.per_delivered < 100 or not frappe.db.exists('Delivery Note Item',
             {'against_sales_order':so.name,'docstatus':1}):
         frappe.throw('Verify packing and submit the full Delivery Note first')
@@ -185,6 +187,8 @@ def labels(names: str):
     for name in names:
         doc = frappe.get_doc('Commerce Order',name)
         doc.check_permission('write')
+        from commerce_studio_360.readiness import guard
+        guard(doc)
         if doc.printed_on or not doc.sales_order or doc.handed_over_on:
             frappe.throw('Bulk printing is for unprinted confirmed orders only')
         so = frappe.get_doc('Sales Order',doc.sales_order)

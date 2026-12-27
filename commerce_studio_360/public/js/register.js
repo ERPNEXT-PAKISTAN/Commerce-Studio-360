@@ -133,6 +133,61 @@ frappe.CommerceRegister = class extends frappe.CommerceOperations {
         dlg.onhide=()=>URL.revokeObjectURL(url);
         dlg.show();dlg.get_primary_btn().prop('disabled',true);
     }
+    async preflight(selected,action=''){
+        if(selected.length>100)return frappe.msgprint('Choose at most 100 orders at a time.');
+        const call=async(method,args)=>(await frappe.call({method:'commerce_studio_360.readiness.'+method,args,freeze:true})).message;
+        const rows=await call('check',{names:selected.map(r=>r.name)});
+        const approve=action==='Approve for Draft';
+        const button=action?(approve?'Approve checked':'Create checked drafts'):'Fill missing prices';
+        const dlg=new frappe.ui.Dialog({title:action||'Order checks and wholesale prices',size:'extra-large',
+            fields:[{fieldname:'report',fieldtype:'HTML'}],
+            primary_action_label:button,primary_action:()=>{
+                const picked=rows.filter((r,i)=>panel.find('tbody input').eq(i).prop('checked'));
+                if(!picked.length)return frappe.msgprint('Check at least one eligible order.');
+                frappe.confirm(this.esc(button)+' · '+picked.length+' order(s)?',async()=>{
+                    dlg.disable_primary_action();
+                    this.messages.clear();
+                    this.toolbar.find('button').prop('disabled',true);
+                    let saved=0;
+                    try{
+                        for(const r of picked){
+                            try{
+                                if(action){
+                                    const method=approve?'mark_order_ready_for_draft':'create_sales_order_draft';
+                                    await frappe.call('commerce_studio_360.api.'+method,{order_name:r.name,modified:r.modified});
+                                }else await call('fill',{name:r.name,modified:r.modified,rates:r.rates});
+                                this.messages.set(r.name,action?'Saved':'Prices filled · review again');
+                                saved++;
+                            }catch(e){this.messages.set(r.name,'Skipped · refresh and check order')}
+                        }
+                    }finally{
+                        dlg.hide();await this.load();
+                        frappe.msgprint(saved+' saved · '+(picked.length-saved)+' skipped. Check individual order messages.');
+                    }
+                });
+            }});
+        const panel=dlg.fields_dict.report.$wrapper;
+        panel.html('<p></p><div style="max-height:56vh;overflow:auto"><table class="table"><thead style="background:var(--control-bg);position:sticky;top:0"><tr><th><input type="checkbox" aria-label="Select eligible orders"></th><th>Order / customer</th><th>Tracking</th><th>Checks</th><th>Available wholesale prices</th></tr></thead><tbody></tbody></table></div>');
+        panel.find('p').text(action?'Review warnings before selecting. ERPNext validates each order separately.':'Only zero or empty wholesale rates with a selling price will be filled. Review each updated order again.');
+        for(const r of rows){
+            const eligible=action?!r.reasons.length&&r.status===(approve?'Reviewed':'Ready for Draft'):r.rates.length>0;
+            const tr=$('<tr>').appendTo(panel.find('tbody'));
+            $('<input type="checkbox">').attr('aria-label',r.name).prop('disabled',!eligible).appendTo($('<td>').appendTo(tr));
+            const link=$('<td>').appendTo(tr);
+            $('<a>').text(r.name).attr('href',frappe.utils.get_form_link('Commerce Order',r.name)).appendTo(link);
+            $('<div>').text(r.customer+' · '+r.status).appendTo(link);
+            $('<td>').text(r.tracking||'No tracking number').appendTo(tr);
+            const details=$('<td>').appendTo(tr);
+            $('<b>').addClass(r.reasons.length?'text-danger':'text-success').text(r.reasons.join(' · ')||'Checks passed').appendTo(details);
+            if(r.warning)$('<div class="text-warning">').text(r.warning).appendTo(details);
+            $('<td>').css('white-space','pre-line').text(r.rates.map(x=>'#'+x.idx+' '+x.code+' · '+x.price_list+' · '+x.rate).join('\n')||'—').appendTo(tr);
+        }
+        const available=panel.find('tbody input:enabled');
+        panel.find('thead input').change(function(){available.prop('checked',this.checked)}).prop('disabled',!available.length);
+        available.change(()=>panel.find('thead input').prop('checked',available.filter(':checked').length===available.length));
+        dlg.show();
+        if(!available.length)dlg.disable_primary_action();
+    }
     render(){
         const query=this.search.val().trim().toLowerCase();
         const rows=this.rows.filter(r=>JSON.stringify([r,this.facts?.get(r.name)]).toLowerCase().includes(query)&&
@@ -144,25 +199,12 @@ frappe.CommerceRegister = class extends frappe.CommerceOperations {
         button(this.toolbar,'Select all filtered',()=>{this.selected=new Set(rows.map(r=>r.name));this.render()});
         button(this.toolbar,'Clear',()=>{this.selected.clear();this.render()});
         $('<b>').text(chosen.length+' of '+rows.length+' selected').appendTo(this.toolbar);
+        button(this.toolbar,'Check selected',()=>this.preflight(chosen)).prop('disabled',!chosen.length);
         for(const [title,action] of [['Review next','Review'],['Approve selected','Approve for Draft'],['Create drafts','Create Sales Order Draft'],['Print next','Print PDF']]){
             const eligible=chosen.filter(r=>r.action===action);
             button(this.toolbar,title+' ('+eligible.length+')',()=>{
                 if(['Review','Print PDF'].includes(action))return this.act(eligible[0]);
-                frappe.confirm(this.esc(title)+' · '+eligible.length+' eligible orders?<br>'+eligible.map(r=>this.esc(r.name)).join(', '),async()=>{
-                    this.toolbar.find('button').prop('disabled',true);
-                    this.messages.clear();
-                    try{
-                        for(const r of eligible){
-                            try{
-                                const current=(await this.api('orders',{order:r.name}))[0];
-                                if(!current||current.action!==action)throw Error('Status changed');
-                                const method=action==='Approve for Draft'?'mark_order_ready_for_draft':'create_sales_order_draft';
-                                await frappe.call('commerce_studio_360.api.'+method,{order_name:r.name});
-                                this.messages.set(r.name,'Saved');
-                            }catch(e){this.messages.set(r.name,'Skipped · check this order')}
-                        }
-                    }finally{await this.load()}
-                });
+                return this.preflight(eligible,action);
             }).prop('disabled',!eligible.length);
         }
         const other=chosen.filter(r=>!['Review','Approve for Draft','Create Sales Order Draft','Print PDF','Rejected','Complete'].includes(r.action));

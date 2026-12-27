@@ -89,7 +89,7 @@ def extract(page, result):
 				len(lines) >= 4
 				and lines[-2].replace(" ", "").upper() == result["postcode"].replace(" ", "").upper()
 			):
-				destination = "\n".join(lines[1:-1] + ["United Kingdom"])
+				destination = "\n".join([*lines[1:-1], "United Kingdom"])
 			else:
 				result.setdefault("errors", []).append("Check encoded destination against printed postcode.")
 		if decoded and not result.get("shipping_address") and not destination:
@@ -123,6 +123,28 @@ CARRIER_LABELS = {
 }
 
 
+def parse_rules(raw):
+	rules = []
+	for n, line in enumerate((raw or "").splitlines(), 1):
+		if not line.strip():
+			continue
+		parts = tuple(x.strip() for x in line.split("|"))
+		if len(parts) != 3 or not all(1 <= len(x) <= 80 for x in parts) or len(rules) >= 40:
+			raise ValueError(
+				f"Invalid courier rule at line {n}. Use carrier | heading | tracking label, up to 40 rules."
+			)
+		rules.append(parts)
+	return rules
+
+
+def configured_rules():
+	import frappe
+
+	if not getattr(frappe.local, "site", None) or not getattr(frappe.local, "db", None):
+		return []
+	return parse_rules(frappe.db.get_single_value("Commerce Settings", "courier_rules"))
+
+
 def generic_label(text, result):
 	if result.get("carrier") or result["kind"] == "packing_slip":
 		return
@@ -137,6 +159,11 @@ def generic_label(text, result):
 			text,
 		)
 	)
+	for carrier, heading, label in configured_rules():
+		if re.search(r"(?im)^" + re.escape(heading) + r"(?=\s|$)", text):
+			if carrier not in names:
+				names.append(carrier)
+			ids.update(re.findall(r"(?im)^" + re.escape(label) + r"[ :#]+([a-z0-9-]{8,32})[ \t]*$", text))
 	if len(names) != 1 or len(ids) != 1:
 		return
 	result.update(carrier=names[0], kind="shipping_label", tracking_number=ids.pop())

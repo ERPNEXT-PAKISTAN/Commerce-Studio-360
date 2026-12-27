@@ -224,11 +224,13 @@ def suggest_items(customer: str | None = None, store: str | None = None, marketp
     return candidates[:5]
 
 
-@frappe.whitelist()
-def mark_order_ready_for_draft(order_name: str):
+@frappe.whitelist(methods=["POST"])
+def mark_order_ready_for_draft(order_name: str, modified: str | None = None):
     order = frappe.get_doc('Commerce Order', order_name, for_update=True)
     if not frappe.has_permission('Commerce Order', 'write', doc=order):
         frappe.throw('Order review permission is required', frappe.PermissionError)
+    from commerce_studio_360.readiness import guard
+    guard(order, modified)
     if not (order.external_order_id or '').strip():
         frappe.throw('Enter the order reference printed on the packing slip or customer order')
     if not order.identity_verified:
@@ -258,14 +260,16 @@ def mark_order_ready_for_draft(order_name: str):
     return {'status': order.status}
 
 
-@frappe.whitelist()
-def create_sales_order_draft(order_name: str):
+@frappe.whitelist(methods=["POST"])
+def create_sales_order_draft(order_name: str, modified: str | None = None):
     """Create one idempotent ERPNext draft after explicit identity verification."""
     order = frappe.get_doc('Commerce Order', order_name, for_update=True)
     if not frappe.has_permission('Commerce Order', 'write', doc=order):
         frappe.throw('Order review permission is required', frappe.PermissionError)
     if order.sales_order:
         return {'sales_order': order.sales_order, 'already_created': True}
+    from commerce_studio_360.readiness import guard
+    guard(order, modified)
     if not order.identity_verified or not order.identity_key:
         frappe.throw('Verify the external order ID before creating a draft')
     if frappe.db.get_value('Commerce Order', {'identity_key': order.identity_key, 'name': ['!=', order.name]}, 'name'):

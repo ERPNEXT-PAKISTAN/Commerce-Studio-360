@@ -17,7 +17,10 @@ TTL = 3600
 
 
 def key_for(path):
-	return "c360-pdf-v5-" + _digest(path)
+	from commerce_studio_360.importers.courier import configured_rules
+
+	rules = hashlib.sha256(repr(configured_rules()).encode()).hexdigest()
+	return "c360-pdf-v6-" + rules + "-" + _digest(path)
 
 
 def store(key, value):
