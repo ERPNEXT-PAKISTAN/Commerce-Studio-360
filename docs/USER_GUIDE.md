@@ -257,3 +257,13 @@ Enter fees, shipping deductions and refunds as positive amounts. Expected net is
 After previewing a CSV, choose **Save statement** and enter the provider reference and statement date. This stores a numbered Commerce Payout Statement, including flagged rows, without posting or allocating amounts. Use **Saved statements** in Margins and settlements to reopen it. Duplicate references and equivalent file contents are blocked within a company and customer, even when rows are reordered. Partially overlapping statements still require manual review.
 
 The statement keeps its original data and initial exception count. Open it again to see current order checks, submitted Sales Orders, linked submitted invoices, credit notes and Payment Entries within your permissions. Totals are separate for each currency and include repeated rows. Whole-invoice outstanding balances may cover several orders. Marketplace gross and deductions are separate from wholesale amounts. A payment link alone does not prove that the marketplace payout cleared the bank.
+
+## Match a marketplace deposit
+
+1. Import the bank statement into ERPNext. Open a saved Commerce Payout Statement and choose **Bank matching**.
+2. Check the invoices and bank reference. Select the correct unallocated deposit for the exact payout amount. Candidates cover seven days before through thirty days after the payout date.
+3. If the invoice equals gross sales, choose company expense accounts for commission and shipping and a cost center. If the invoice already equals the net payout, reseller deductions stay off the company ledger.
+4. Choose **Review unsaved Payment Entry**. Verify the customer, bank, invoice allocations and deductions in ERPNext before saving and submitting. Close without saving to discard.
+5. Reopen **Bank matching** and confirm **Reconcile submitted payment** only after checking the bank transaction. This updates bank clearance. The linked deposit appears on subsequent reviews.
+
+Use ERPNext directly for partial settlements, refunds, currency conversions and statements over 100 rows. Resolve mismatches before recording a receipt. With Gross Profit access and matching totals, contribution estimates invoice net sales less product cost and company deductions. It excludes overhead.

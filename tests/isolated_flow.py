@@ -43,6 +43,76 @@ def run():
 		frappe.destroy()
 
 
+def payment_trial(co, customer, new):
+	from commerce_studio_360 import payout_accounting as accounting
+	from commerce_studio_360 import statements
+
+	frappe.db.savepoint("payout_trial")
+	bank = new("Bank", bank_name="Synthetic Bank")
+	account = frappe.db.get_value("Company", co, "default_bank_account")
+	bank_account = new(
+		"Bank Account",
+		account_name="Synthetic Deposit",
+		bank=bank.name,
+		company=co,
+		is_company_account=1,
+		account=account,
+	)
+	tx = new(
+		"Bank Transaction",
+		company=co,
+		bank_account=bank_account.name,
+		date=today(),
+		reference_number="DEMO001",
+		currency="GBP",
+		deposit=36,
+		withdrawal=0,
+		description="Synthetic receipt",
+	)
+	tx.submit()
+	csv = "marketplace,external_order_id,currency,gross,fees,shipping,refunds,net_paid\nDemo,TEST-100,GBP,40,3,1,0,36"
+	saved = statements.save(co, customer, csv, "DEMO-TEST", today())
+	plan = accounting.inspect_statement(saved)
+	assert plan.get("can_prepare") and len(plan["deposits"]) == 1, plan
+	assert float(plan["contribution"]) == 16, plan
+	expense = frappe.db.get_value(
+		"Account",
+		dict(company=co, root_type="Expense", is_group=0, account_type=["in", ["Expense Account", ""]]),
+		"name",
+	)
+	cc = frappe.db.get_value("Company", co, "cost_center")
+	receipt = accounting.prepare(saved, tx.name, expense, expense, cc)
+	assert (
+		receipt.is_new()
+		and receipt.paid_amount == 36
+		and receipt.total_allocated_amount == 40
+		and receipt.difference_amount == 0
+	)
+	receipt.insert()
+	assert not accounting.inspect_statement(saved).get("can_prepare")
+	receipt.submit()
+	assert accounting.inspect_statement(saved)["receipt"] == receipt.name
+	assert accounting.reconcile(saved, tx.name, receipt.name) == "Reconciled"
+	assert not frappe.db.get_value("Bank Transaction", tx.name, "unallocated_amount")
+	balances = {}
+	for row in frappe.get_all(
+		"GL Entry",
+		filters=dict(voucher_type="Payment Entry", voucher_no=receipt.name, is_cancelled=0),
+		fields=["account", "debit", "credit"],
+	):
+		balances[row.account] = balances.get(row.account, 0) + row.debit - row.credit
+	assert balances[account] == 36 and balances[expense] == 4 and balances[receipt.paid_from] == -40, balances
+	assert accounting.inspect_statement(saved)["linked_deposits"][0].name == tx.name
+	try:
+		accounting.reconcile(saved, tx.name, receipt.name)
+	except frappe.ValidationError:
+		pass
+	else:
+		raise AssertionError("Duplicate reconciliation accepted")
+	print("payout: 40 invoice, 36 receipt, 4 expenses, 16 contribution, reconciled")
+	frappe.db.rollback(save_point="payout_trial")
+
+
 def lifecycle():
 	from erpnext.accounts.doctype.payment_entry.payment_entry import get_payment_entry
 	from erpnext.selling.doctype.sales_order.sales_order import make_delivery_note, make_sales_invoice
@@ -138,6 +208,7 @@ def lifecycle():
 	si.insert()
 	si.submit()
 	step("Record payment")
+	payment_trial(co, c.name, new)
 	pe = get_payment_entry("Sales Invoice", si.name)
 	pe.reference_no = "TESTPAY"
 	pe.reference_date = today()
