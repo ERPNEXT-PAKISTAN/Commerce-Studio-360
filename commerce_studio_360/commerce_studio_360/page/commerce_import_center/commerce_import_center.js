@@ -25,14 +25,25 @@ class CommerceImportCenter {
     esc(value) { return frappe.utils.escape_html(String(value ?? "")); }
     template() {
         return `<div class="c360-root">
-            <div class="c360-navlinks"><a href="/desk/commerce-dashboard">Dashboard</a><b>Import</b><a href="/desk/commerce-item-review">Staged item comparison</a><a href="/desk/commerce-daily">Daily status</a><a href="/desk/commerce-board">Order board</a><a href="/desk/commerce-orders">Order processing</a><a href="/desk/commerce-status">Status report</a></div><div class="c360-hero"><div><div class="c360-eyebrow">COMMERCE STUDIO 360</div><h2>Import orders</h2><p>Choose a customer, upload documents and check the extracted items.</p></div><div class="c360-hero-actions"><button class="btn btn-primary c360-upload">Upload files</button><input class="c360-file-input" type="file" multiple accept=".pdf,.csv,.xlsx,.zip" hidden><button class="btn btn-default c360-compare">Compare all items</button><button class="btn btn-default c360-background" disabled>Process in background</button><button class="btn btn-default c360-stage" disabled>Send to review</button></div></div>
+            <div class="c360-navlinks"><a href="/desk/commerce-dashboard">Dashboard</a><b>Import</b><a href="/desk/commerce-item-review">Staged item comparison</a><a href="/desk/commerce-daily">Daily status</a><a href="/desk/commerce-board">Order board</a><a href="/desk/commerce-orders">Order processing</a><a href="/desk/commerce-status">Status report</a></div><div class="c360-hero"><div><div class="c360-eyebrow">COMMERCE STUDIO 360</div><h2>Import orders</h2><p>Choose a customer, upload documents and check the extracted items.</p></div><div class="c360-hero-actions"><button class="btn btn-primary c360-upload">Upload files</button><button class="btn btn-default c360-email" hidden>From email</button><input class="c360-file-input" type="file" multiple accept=".pdf,.csv,.xlsx,.zip" hidden><button class="btn btn-default c360-compare">Compare all items</button><button class="btn btn-default c360-background" disabled>Process in background</button><button class="btn btn-default c360-stage" disabled>Send to review</button></div></div>
             <div class="c360-context"><div><label>ERPNext Customer</label><div class="c360-link" data-field="customer"></div><small hidden class="c360-customer-defaults">Choose the customer who sent this order. Marketplace is read from the document.</small></div><label>Saved column template <select class="form-control c360-template"><option value="">Automatic columns</option></select></label><a class="btn btn-default" href="/desk/commerce-import-template">Manage templates</a><button class="btn btn-default c360-context-refresh">Refresh preview</button></div>
             <div class="c360-status" aria-live="polite">Choose a PDF, CSV or XLSX file to begin.</div>
             <div class="c360-job" hidden><span class="c360-job-status"></span><progress class="c360-job-progress" max="100" value="0"></progress><button class="btn btn-default c360-cancel-job">Cancel job</button></div>
             <div class="c360-layout"><aside class="c360-source"><h3>Sources</h3><div class="c360-files"></div><div class="c360-mapping"></div><div class="c360-preview"><div class="c360-empty">The original document appears here.</div></div><div class="c360-pages"></div><div class="c360-codes"></div></aside><section class="c360-review"><div class="c360-review-header"><div><div class="c360-eyebrow">EXTRACTION REVIEW</div><h3>Order details</h3><div class="c360-selected-recipient"></div></div><div class="c360-count"></div></div><div class="c360-orders"></div><div class="c360-details"></div><div class="c360-nav"><button class="btn btn-default c360-prev">Previous order</button><button class="btn btn-default c360-next">Next order</button></div></section></div>
         </div>`;
     }
+    fileDefaults() {
+        const source=this.files[this.active];
+        return source?.email_file ? {...this.defaults,email_file:source.email_file} : this.defaults;
+    }
     bind() {
+        if(['System Manager','Sales Manager'].some(role=>frappe.user.has_role(role))){
+            this.$root.find('.c360-email').prop('hidden',false).on('click',async()=>{
+                await this.ready;
+                await frappe.require('/assets/commerce_studio_360/js/mail_intake.js');
+                frappe.commerceMailbox(this);
+            });
+        }
         this.$root.find(".c360-upload").on("click", () => this.$root.find(".c360-file-input").trigger("click"));
         this.$root.find(".c360-file-input").on("change", e => this.uploadFiles([...e.target.files]));
         this.$root.find(".c360-compare").on("click",()=>this.compareItems());
@@ -98,6 +109,12 @@ class CommerceImportCenter {
         if (this.settingContext) return;
         value = value || '';
         if ((this.defaults[field] || '') === value) return;
+        if(this.files.some(f=>f.email_file&&f.customer!==value)){
+            this.files=this.files.filter(f=>!f.email_file);
+            this.active=-1;this.renderFiles();
+            this.$root.find('.c360-preview,.c360-pages,.c360-codes,.c360-mapping').empty();
+            this.$root.find('.c360-background').prop('disabled',true);
+        }
         this.defaults.customer = value;
         this.preview = null;
         this.corrections = {};
@@ -205,7 +222,7 @@ class CommerceImportCenter {
                 await frappe.require("/assets/commerce_studio_360/js/pdf_transfer.js");
                 await CommercePDF.prepare(file.url,0,msg=>{if(file===this.files[this.active])this.status(msg)});
             }
-            const preview = /\.pdf$/i.test(file.url) ? await CommercePDF.review({action:"extract",file_url:file.url,defaults:JSON.stringify(this.defaults)}) : await this.call("analyze_file", { file_url: file.url, mapping: JSON.stringify(this.mapping), defaults: JSON.stringify(this.defaults) });
+            const preview = /\.pdf$/i.test(file.url) ? await CommercePDF.review({action:"extract",file_url:file.url,defaults:JSON.stringify(this.fileDefaults())}) : await this.call("analyze_file", { file_url: file.url, mapping: JSON.stringify(this.mapping), defaults: JSON.stringify(this.fileDefaults()) });
             if (customer !== this.defaults.customer || file !== this.files[this.active]) return;
             this.preview = preview;
             this.corrections = {}; this.orderIndex = 0; this.pageNumber = 1;
@@ -395,7 +412,7 @@ class CommerceImportCenter {
         this.$root.find(".c360-stage").prop("disabled", true);
         this.status("Saving review records only. No Sales Orders will be created…");
         try {
-            const result = this.preview.source_type==="PDF" ? await CommercePDF.review({action:"submit",file_url:this.files[this.active].url,defaults:JSON.stringify(this.defaults),corrections:JSON.stringify(this.corrections)}) : await this.call("stage_file", { file_url: this.files[this.active].url, mapping: JSON.stringify(this.mapping), defaults: JSON.stringify(this.defaults), corrections: JSON.stringify(this.corrections) });
+            const result = this.preview.source_type==="PDF" ? await CommercePDF.review({action:"submit",file_url:this.files[this.active].url,defaults:JSON.stringify(this.fileDefaults()),corrections:JSON.stringify(this.corrections)}) : await this.call("stage_file", { file_url: this.files[this.active].url, mapping: JSON.stringify(this.mapping), defaults: JSON.stringify(this.fileDefaults()), corrections: JSON.stringify(this.corrections) });
 
             const link = `<a href="/desk/commerce-item-review?batch=${encodeURIComponent(result.batch)}">Compare staged items</a> · <a href="/desk/commerce-import-batch/${encodeURIComponent(result.batch)}">Open batch ${this.esc(result.batch)}</a>`;
             const message = result.already_staged ? "This exact file was already staged." : `${result.created.length} staged, ${result.duplicates.length} duplicate(s).`;
@@ -407,7 +424,7 @@ class CommerceImportCenter {
         const file = this.files[this.active]; if (!file) return;
         this.$root.find('.c360-background').prop('disabled', true);
         try {
-            const response = await this.jobCall('start_import', { file_url: file.url, mapping: JSON.stringify(this.mapping), defaults: JSON.stringify(this.defaults) });
+            const response = await this.jobCall('start_import', { file_url: file.url, mapping: JSON.stringify(this.mapping), defaults: JSON.stringify(this.fileDefaults()) });
             this.jobName = response.job;
             this.$root.find('.c360-job').prop('hidden', false);
             this.status('Import queued. Staged orders will remain review-only.');

@@ -99,7 +99,7 @@ def run():
 			import_module(module)
 		except ImportError, OSError:
 			gaps.append(f"Cannot import {module} in the bench environment")
-	for asset in ("operations.js", "register.js", "performance.js", "customer_upload.js"):
+	for asset in ("operations.js", "register.js", "performance.js", "customer_upload.js", "mail_intake.js"):
 		if not Path("assets", "commerce_studio_360", "js", asset).is_file():
 			gaps.append(f"Missing public asset {asset}")
 	return {"checks_passed": not gaps, "findings": gaps}

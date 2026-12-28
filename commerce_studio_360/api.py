@@ -516,9 +516,14 @@ def _stage_file(file_url: str, mapping=None, defaults=None, corrections=None,
                             'store': (defaults or {}).get('store'),
                             'status': 'Needs Review', 'total_orders': len(result['orders'])})
     batch.insert(ignore_permissions=bool(portal_customer))
-    frappe.db.set_value('File', file_doc.name,
-                        {'attached_to_doctype': 'Commerce Import Batch', 'attached_to_name': batch.name},
-                        update_modified=False)
+    mail_source = (defaults or {}).get("email_file") if not portal_customer else None
+    if mail_source or file_doc.attached_to_doctype == "Communication":
+        from commerce_studio_360.mail_intake import attach
+        attach(batch, file_doc, mail_source or file_doc.name)
+    else:
+        frappe.db.set_value('File', file_doc.name,
+                            {'attached_to_doctype': 'Commerce Import Batch', 'attached_to_name': batch.name},
+                            update_modified=False)
     created, duplicates = [], []
     for index, extracted in enumerate(result['orders']):
         from commerce_studio_360.importers.courier import FIELDS as COURIER_FIELDS

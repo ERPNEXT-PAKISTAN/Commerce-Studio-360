@@ -10,6 +10,7 @@ Bring marketplace orders into **ERPNext v16** from a reseller upload, a spreadsh
 | --- | --- |
 | Temu and TikTok Shop | Upload packing slips and courier labels or [preview an order by ID](docs/MARKETPLACES.md#single-order-imports) with an authorized shop connection. |
 | CSV and Excel | Upload CSV or XLSX, map columns and reuse the mapping. Repeat the order reference for additional products. |
+| Incoming ERPNext email | In **Commerce Import Center → From email**, select a customer and private attachments. [Email workflow](docs/USER_GUIDE.md#orders-from-erpnext-email) |
 | Customer uploads | Give a linked customer access to `/commerce-order-upload` to submit private files. |
 | WooCommerce | [Configure manual or hourly read-only order import](docs/MARKETPLACES.md). Live shop verification is pending. |
 | Other marketplaces | Send one order per authenticated POST to the [incoming order API](docs/USER_GUIDE.md#incoming-api). |

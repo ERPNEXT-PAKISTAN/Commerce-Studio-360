@@ -327,3 +327,17 @@ As System Manager, open Finance dashboard → Customer alerts or /desk/commerce-
 Open Returns & Claims → Courier & returns. Select company, optional customer and import dates, then Refresh. The report groups current outcomes by courier and marketplace. Claim rate counts each order once even with several claims. Damage and open claim counts use individual claims. Awards awaiting receipt count approved courier claims. Rejected records are excluded.
 
 System Managers can also open Courier & returns from the Finance dashboard. Item margins is available there to authorized finance users with Gross Profit access. This report uses invoice posting dates and includes only ERPNext Gross Profit item rows linked to Commerce Sales Orders for the same customer. Rows without a matching Sales Order are excluded. Gross profit excludes marketplace fees and overhead. Check Bank matching for statement-specific contribution.
+
+## Orders from ERPNext email
+
+Use the existing ERPNext Email Account for incoming mail. A dedicated orders address is useful for keeping order files separate from signatures and correspondence. If the mailbox fetches unread messages only, let ERPNext fetch the message before opening it in another mail client. No mailbox credentials belong in Commerce Studio.
+
+1. Open **Commerce Import Center → From email** as System Manager or Sales Manager with mailbox, attachment and import permissions.
+2. Search by sender or subject and adjust the received dates. The initial range covers the last month. Each page checks up to 50 incoming messages. Open the original email by clicking its subject.
+3. Verify the sender and choose the ERPNext Customer explicitly. Select up to 20 attachments belonging to that customer. A sender address alone does not prove customer identity.
+4. Choose **Open selected for review**. This replaces the current sources, so finish any pending corrections first. Select each source in turn. Check order separation, items, quantities and addresses before using **Send to review**. Use **Process in background** for ZIP and large documents.
+5. The staged batch has a link back to the original message in its timeline. The email keeps its attachment. The inbox shows the linked batch when the original file URL matches. Image conversions have a separate PDF URL. Exact duplicate files are checked again at staging.
+
+Supported private files are PDF, CSV, XLSX and ZIP. Turn on **Include images** for single-frame JPEG, PNG or WebP images up to 18 megapixels. This can include signatures. Convert older XLS spreadsheets to XLSX. Files without a supported extension and public attachments are excluded.
+
+For a manual reply, open the original message in ERPNext and use Reply after checking the recipient. For scheduled emails, use **Commerce Customer Alert**. Review the preview and enable it only for an authorized recipient. ERPNext handles outgoing mail through Email Account and Email Queue. Selecting or staging an attachment never sends a reply or submits a Sales Order.
