@@ -7,6 +7,39 @@ frappe.pages['commerce-settlements'].on_page_load=wrapper=>{
     const start=field('From','start','Date',null,today.slice(0,8)+'01');
     const end=field('Through','end','Date',null,today);
     const body=$('<div style="padding:20px;overflow:auto">').appendTo(page.main);
+    page.add_inner_button('Credit review',async()=>{
+        const args={company:company.get_value(),customer:customer.get_value()};
+        if(!args.company||!args.customer)return frappe.msgprint('Select a company and customer first.');
+        const {message:r}=await frappe.call({method:'commerce_studio_360.credit.review',args,freeze:true});
+        const dlg=new frappe.ui.Dialog({title:'Credit review',fields:[
+            {fieldname:'summary',fieldtype:'HTML'},
+            {fieldname:'reminder',label:'Payment reminder preview',fieldtype:'Long Text',hidden:!r.message}
+        ]});
+        const root=dlg.fields_dict.summary.$wrapper;
+        const line=t=>$('<p>').text(t).appendTo(root);
+        line(args.customer+' · '+args.company+' · All dates').css('font-weight',600);
+        const money=n=>format_currency(n,r.currency);
+        line('ERPNext exposure: '+money(r.exposure)+' · Limit: '+(r.limit>0?money(r.limit):'No limit'));
+        if(r.limit>0)line('Remaining credit: '+money(r.limit-r.exposure)).toggleClass('text-danger',r.exposure>r.limit);
+        line('Credit hold: '+(!r.hold_credit?'Off':r.bypass?'Bypassed by ERPNext':r.limit>0?'On':'No limit'));
+        line(r.count+' overdue invoices · '+r.past_grace+' beyond '+r.grace+' grace days · Overdue hold: '+(r.hold_overdue?'On':'Off')).toggleClass('text-danger',r.past_grace>0);
+        if(r.message){
+            line('Review all overdue invoices, including those within grace. Copying does not send a message.');
+            dlg.set_value('reminder',r.message);
+            dlg.set_primary_action('Copy reminder',async()=>{
+                const text=dlg.get_value('reminder');
+                if(!text)return;
+                try{
+                    await navigator.clipboard.writeText(text);
+                    frappe.show_alert({message:'Reminder copied',indicator:'green'});
+                }catch{
+                    dlg.fields_dict.reminder.$input.trigger('select');
+                    frappe.msgprint('Select the reminder and copy it manually.');
+                }
+            });
+        }
+        dlg.show();
+    });
     page.add_inner_button('Saved statements',()=>frappe.set_route('List','Commerce Payout Statement',Object.fromEntries(['company','customer'].map((key,i)=>[key,[company,customer][i].get_value()]).filter(pair=>pair[1]))));
     page.add_inner_button('Check payout CSV',()=>{
         const org=company.get_value(),buyer=customer.get_value();

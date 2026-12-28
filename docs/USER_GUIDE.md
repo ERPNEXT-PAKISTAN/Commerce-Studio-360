@@ -279,3 +279,14 @@ The marketplace table uses statement dates. Reported fees and shipping can inclu
 From Submit orders or My account choose **My finances** (/commerce-finance). Sign in with the portal user linked to one Customer. Open invoices and credits cover all dates and are grouped by company and account currency. Click an invoice number for a customer PDF.
 
 Choose From and Through and click **Apply dates** to filter payments and statement downloads. The PDF and CSV include ledger opening and closing balances. These can differ from open invoice totals because the ledger includes advances and other entries.
+
+## Credit review and payment reminders
+
+In Margins and settlements select Company and Customer, then click **Credit review**. Accounts Managers and System Managers can review ERPNext exposure and the credit limit. The reminder covers visible overdue invoices across all dates, including the grace period. Review the text and use **Copy reminder** to share it manually. Customers see overdue balances on My finances. No automatic messages are sent.
+
+In Commerce Settings under Customer Credit Controls, both holds start off. Enable them independently.
+
+- Overdue hold blocks approval and draft creation when a submitted invoice still has a positive balance beyond the grace period. With five grace days, the first blocked day is six days after the due date.
+- Credit hold checks ERPNext exposure plus wholesale items before taxes against the effective customer, group or company limit. It respects Sales Order bypass. Foreign pricing is held when a limit applies. Unsubmitted drafts do not reserve credit.
+
+After Accounts resolves the balance, retry the action. Existing ERPNext documents remain unchanged. ERPNext submission checks still apply.

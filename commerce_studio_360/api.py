@@ -251,7 +251,8 @@ def mark_order_ready_for_draft(order_name: str, modified: str | None = None):
     if not order.items or any(not row.item_code or not row.qty or row.qty <= 0 for row in order.items):
         frappe.throw('Map every product to an Item and enter a positive quantity')
     from commerce_studio_360.pricing import require_prices
-    require_prices(order)
+    from commerce_studio_360.credit import check_order
+    check_order(order, require_prices(order))
     from commerce_studio_360.fulfilment import check_stock
     check_stock(order)
     order.flags.approve_review = True
@@ -293,6 +294,8 @@ def create_sales_order_draft(order_name: str, modified: str | None = None):
         frappe.throw('Select a Warehouse belonging to the order Company')
     from commerce_studio_360.pricing import require_prices
     price_currency = require_prices(order)
+    from commerce_studio_360.credit import check_order
+    check_order(order, price_currency)
     item_rows = []
     for row in order.items:
         if not row.item_code or not row.qty or row.qty <= 0:

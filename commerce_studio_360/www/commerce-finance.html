@@ -22,6 +22,7 @@
 {% for g in balances %}
 <h2>{{ g.company|e }} · {{ g.currency|e }}</h2>
 <div class="totals">{% for title,key in [('Outstanding','due'),('Overdue','overdue'),('Unused invoice credits','credit')] %}<div>{{ title }}<strong>{{ '%.2f'|format(g[key]) }}</strong></div>{% endfor %}</div>
+{% if g.overdue %}<p class="alert alert-warning" role="status">Payment overdue · {{ g.currency|e }} {{ '%.2f'|format(g.overdue) }}. Please arrange payment or share your payment reference with Accounts if already paid.</p>{% endif %}
 <div class="scroll"><table><thead><tr><th>Invoice PDF</th><th>Posted</th><th>Due date</th><th>Aging</th><th>Balance</th></tr></thead><tbody>
 {% for i in g.documents %}<tr><td><a href="/api/method/commerce_studio_360.customer_pdf.download?kind=invoice&amp;name={{ i.name|urlencode }}">{{ i.name|e }}</a></td><td>{{ i.posting_date }}</td><td>{{ i.due_date or '—' }}</td><td>{{ i.age_label }}</td><td>{{ '%.2f'|format(i.outstanding_amount) }}</td></tr>{% endfor %}
 </tbody></table></div>

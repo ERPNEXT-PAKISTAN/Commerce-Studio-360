@@ -22,7 +22,12 @@
     "courier_section",
     "courier_rules",
     "tracking_section",
-    "tracking_enabled"
+    "tracking_enabled",
+    "credit_section",
+    "hold_overdue",
+    "overdue_grace_days",
+    "credit_column",
+    "hold_credit_limit"
   ],
   "fields": [
     {
@@ -119,6 +124,35 @@
       "label": "Enable hourly AfterShip lookup for handed-over shipments",
       "default": "0",
       "description": "Requires an administrator-provisioned commerce_aftership_key and carrier mapping. Sends tracking numbers to AfterShip for existing shipments only."
+    },
+    {
+      "fieldname": "credit_section",
+      "fieldtype": "Section Break",
+      "label": "Customer Credit Controls"
+    },
+    {
+      "fieldname": "hold_overdue",
+      "fieldtype": "Check",
+      "label": "Hold orders for overdue invoices",
+      "default": "0"
+    },
+    {
+      "fieldname": "overdue_grace_days",
+      "fieldtype": "Int",
+      "label": "Grace days after invoice due date",
+      "default": "0",
+      "non_negative": 1
+    },
+    {
+      "fieldname": "credit_column",
+      "fieldtype": "Column Break"
+    },
+    {
+      "fieldname": "hold_credit_limit",
+      "fieldtype": "Check",
+      "label": "Hold orders above ERPNext credit limit",
+      "default": "0",
+      "description": "Checks wholesale items before taxes in company currency. Respects ERPNext Sales Order bypass. Foreign price lists require review when a limit applies."
     }
   ],
   "permissions": [
