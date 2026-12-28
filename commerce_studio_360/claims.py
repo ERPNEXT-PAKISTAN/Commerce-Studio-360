@@ -4,7 +4,7 @@ from frappe.utils import flt, today
 from commerce_studio_360.api import _portal_customer
 
 TARGETS = {'return_note':'Delivery Note','credit_note':'Sales Invoice','replacement':'Sales Order'}
-STEPS = {'Return and credit':['return_note','credit_note'],'Return only':['return_note'],
+STEPS = {'Exchange':['return_note','replacement'],'Return and credit':['return_note','credit_note'],'Return only':['return_note'],
          'Credit only':['credit_note'],'Replacement':['replacement'],'Other issue':[]}
 
 
@@ -20,7 +20,12 @@ def portal():
             if row.item_code:
                 items.setdefault(row.parent,[]).append(row)
     claims = frappe.get_all('Commerce Claim',filters={'customer':customer},
-        fields=['name','commerce_order','item_code','qty','request_type','status','response'],order_by='creation desc')
+        fields=['name','customer','commerce_order','item_code','qty','request_type','status','response','credit_note','exchange_item'],order_by='creation desc')
+    from commerce_studio_360.recovery import refunds
+    refunds(claims)
+    for c in claims:
+        c.pop("customer",None)
+        c.pop("credit_note",None)
     return dict(orders=orders,items=items,claims=claims)
 
 
@@ -63,7 +68,8 @@ def remaining(claim):
             frappe.throw('Check the linked document customer and rows')
         row = doc.items[0]
         expected = claim.qty if field=='replacement' else -claim.qty
-        if row.item_code!=claim.item_code or row.qty!=expected or row.uom!=claim.uom:
+        code = claim.exchange_item if field=="replacement" and claim.request_type=="Exchange" else claim.item_code
+        if row.item_code!=code or row.qty!=expected or row.uom!=claim.uom:
             frappe.throw('The linked product or quantity has changed')
         if field=='replacement':
             if doc.grand_total or not row.is_free_item:
@@ -78,12 +84,20 @@ def remaining(claim):
 
 
 @frappe.whitelist(methods=['POST'])
-def decide(name: str, action: str, response: str):
+def decide(name: str, action: str, response: str, exchange_item: str = ''):
     claim,order = locked(name)
     if not response.strip():
         frappe.throw('Enter a response for the customer')
     if action in ('Approved','Rejected') and claim.status=='Open':
         values = dict(status=action,reviewer=frappe.session.user,sales_order=order.sales_order)
+        if action=='Approved' and claim.request_type=='Exchange':
+            if not exchange_item:
+                frappe.throw('Choose an exchange item')
+            product = frappe.get_doc('Item',exchange_item)
+            product.check_permission('read')
+            if product.disabled or not product.is_sales_item or product.has_variants or product.stock_uom!=claim.uom:
+                frappe.throw('Select an active sales item with the original unit of measure')
+            values['exchange_item']=product.name
     elif action=='Resolved' and claim.status=='Approved':
         if remaining(claim):
             frappe.throw('Complete the required resolution documents first')
@@ -138,7 +152,7 @@ def make_draft(name: str, field: str, source: str = ''):
         doc=frappe.get_doc(dict(doctype='Sales Order',customer=so.customer,company=so.company,
             currency=so.currency,selling_price_list=so.selling_price_list,delivery_date=today(),
             ignore_pricing_rule=1,remarks='No-charge replacement for '+so.name+' · '+claim.name,
-            items=[dict(item_code=claim.item_code,qty=claim.qty,uom=claim.uom,warehouse=lines[0].warehouse,
+            items=[dict(item_code=claim.exchange_item if claim.request_type=="Exchange" else claim.item_code,qty=claim.qty,uom=claim.uom,warehouse=lines[0].warehouse,
                         is_free_item=1,rate=0,price_list_rate=0)]))
     else:
         from erpnext.controllers.sales_and_purchase_return import make_return_doc

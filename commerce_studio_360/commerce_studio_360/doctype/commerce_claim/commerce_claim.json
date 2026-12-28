@@ -25,7 +25,16 @@
     "credit_note",
     "resolution_column",
     "replacement",
-    "reviewer"
+    "reviewer",
+    "exchange_item",
+    "recovery_section",
+    "courier_case",
+    "recovery_status",
+    "recovery_updated",
+    "recovery_column",
+    "recovery_currency",
+    "recovery_requested",
+    "recovery_awarded"
   ],
   "fields": [
     {
@@ -89,14 +98,14 @@
       "fieldtype": "Select",
       "reqd": 1,
       "in_list_view": 1,
-      "options": "Return and credit\nReturn only\nReplacement\nCredit only\nOther issue"
+      "options": "Return and credit\nReturn only\nReplacement\nCredit only\nOther issue\nExchange"
     },
     {
       "fieldname": "reason",
       "label": "Reason",
       "fieldtype": "Select",
       "reqd": 1,
-      "options": "Damaged\nWrong product\nMissing item\nWrong quantity\nQuality issue\nOther"
+      "options": "Damaged\nWrong product\nMissing item\nWrong quantity\nQuality issue\nOther\nLost parcel"
     },
     {
       "fieldname": "status",
@@ -166,6 +175,65 @@
       "fieldtype": "Link",
       "read_only": 1,
       "options": "User"
+    },
+    {
+      "fieldname": "exchange_item",
+      "fieldtype": "Link",
+      "label": "Approved exchange item",
+      "read_only": 1,
+      "options": "Item"
+    },
+    {
+      "fieldname": "recovery_section",
+      "fieldtype": "Section Break",
+      "label": "Courier compensation",
+      "read_only": 1
+    },
+    {
+      "fieldname": "courier_case",
+      "fieldtype": "Data",
+      "label": "Courier claim reference",
+      "read_only": 1
+    },
+    {
+      "fieldname": "recovery_status",
+      "fieldtype": "Select",
+      "label": "Courier status",
+      "read_only": 1,
+      "options": "\nFiled\nApproved\nDeclined\nReceived"
+    },
+    {
+      "fieldname": "recovery_updated",
+      "fieldtype": "Datetime",
+      "label": "Last courier update",
+      "read_only": 1
+    },
+    {
+      "fieldname": "recovery_column",
+      "fieldtype": "Column Break",
+      "label": "",
+      "read_only": 1
+    },
+    {
+      "fieldname": "recovery_currency",
+      "fieldtype": "Link",
+      "label": "Currency",
+      "read_only": 1,
+      "options": "Currency"
+    },
+    {
+      "fieldname": "recovery_requested",
+      "fieldtype": "Currency",
+      "label": "Requested",
+      "read_only": 1,
+      "options": "recovery_currency"
+    },
+    {
+      "fieldname": "recovery_awarded",
+      "fieldtype": "Currency",
+      "label": "Awarded",
+      "read_only": 1,
+      "options": "recovery_currency"
     }
   ],
   "permissions": [

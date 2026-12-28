@@ -16,7 +16,8 @@ class CommerceClaim(Document):
                     frappe.throw('Use the claim actions to change a saved request')
         else:
             self.status = 'Open'
-            for field in ('return_note','credit_note','replacement','reviewer','response'):
+            for field in ('return_note','credit_note','replacement','reviewer','response','exchange_item','courier_case',
+                          'recovery_status','recovery_updated','recovery_currency','recovery_requested','recovery_awarded'):
                 self.set(field,None)
         if self.evidence:
             file = frappe.get_doc('File',{'file_url':self.evidence,'is_private':1})

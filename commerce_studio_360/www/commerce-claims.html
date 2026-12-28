@@ -15,13 +15,13 @@
 <label>Order<select required name="order" class="form-control"></select></label>
 <label>Product<select required name="item" class="form-control"></select></label>
 <label>Quantity<input name="qty" required type="number" min="0.001" step="any" value="1" class="form-control"></label>
-<label>Request<select name="request_type" class="form-control"><option>Return and credit</option><option>Return only</option><option>Replacement</option><option>Credit only</option><option>Other issue</option></select></label>
-<label>Reason<select name="reason" class="form-control"><option>Damaged</option><option>Wrong product</option><option>Missing item</option><option>Wrong quantity</option><option>Quality issue</option><option>Other</option></select></label>
+<label>Request<select name="request_type" class="form-control"><option>Return and credit</option><option>Return only</option><option value="Exchange">Exchange (describe the requested item below)</option><option>Replacement</option><option>Credit only</option><option>Other issue</option></select></label>
+<label>Reason<select name="reason" class="form-control"><option>Lost parcel</option><option>Damaged</option><option>Wrong product</option><option>Missing item</option><option>Wrong quantity</option><option>Quality issue</option><option>Other</option></select></label>
 <label class="wide">What happened?<textarea class="form-control" name="details" required maxlength="2000"></textarea></label>
 <button disabled>Send request</button><span role="status" id="claim-message"></span>
 </form>
 <h2>My claims</h2>
-<div style="overflow:auto"><table><thead><tr><th>Reference</th><th>Order</th><th>Product</th><th>Request</th><th>Status</th><th>Response</th></tr></thead><tbody id="history"></tbody></table></div>
+<div style="overflow:auto"><table><thead><tr><th>Reference</th><th>Order</th><th>Product</th><th>Request</th><th>Status</th><th>Exchange item</th><th>Credit / refund</th><th>Response</th></tr></thead><tbody id="history"></tbody></table></div>
 <script>
 frappe.ready(function(){
     const form=document.getElementById('new-claim'), fields=form.elements, button=form.querySelector('button');
@@ -49,9 +49,9 @@ frappe.ready(function(){
         products();history.replaceChildren();
         for(const r of data.claims){
             const line=history.insertRow();
-            for(const text of [r.name,r.commerce_order,r.item_code+' × '+r.qty,r.request_type,r.status,r.response])line.insertCell().textContent=text||'—';
+            for(const text of [r.name,r.commerce_order,r.item_code+' × '+r.qty,r.request_type,r.status,r.exchange_item,r.refund_status,r.response])line.insertCell().textContent=text||'—';
         }
-        if(!data.claims.length){const empty=history.insertRow().insertCell();empty.colSpan=6;empty.textContent='No claims yet.'}
+        if(!data.claims.length){const empty=history.insertRow().insertCell();empty.colSpan=8;empty.textContent='No claims yet.'}
     }
     fields.order.onchange=products;
     form.onsubmit=async e=>{

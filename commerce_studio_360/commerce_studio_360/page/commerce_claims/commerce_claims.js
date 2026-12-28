@@ -6,7 +6,7 @@ frappe.pages['commerce-claims'].on_page_load=wrapper=>{
     const ready=frappe.require(['/assets/commerce_studio_360/js/theme.js','/assets/commerce_studio_360/css/operations.css']);
     wrapper.load=async()=>{
         await ready;
-        const rows=await frappe.db.get_list('Commerce Claim',{fields:['name','customer','commerce_order','item_code','qty','reason','request_type','status','creation','return_note','credit_note','replacement'],order_by:'creation desc',limit:0});
+        const {message:rows}=await frappe.call({method:'commerce_studio_360.recovery.register'});
         root.empty().append('<nav><a href="/desk/commerce-dashboard">Dashboard</a><a href="/desk/commerce-register">Order register</a><a href="/desk/commerce-dispatch">Dispatch</a><a class="current">Returns &amp; Claims</a></nav>');
         const cards=$('<div class="co-cards">').appendTo(root);
         const filters=$('<div class="co-footer">').appendTo(root);
@@ -19,7 +19,7 @@ frappe.pages['commerce-claims'].on_page_load=wrapper=>{
         }
         const table=$('<table>').appendTo($('<div class="co-table">').appendTo(root));
         const head=$('<tr>').appendTo(table);
-        for(const t of ['Claim','Order','Customer','Item / quantity','Request','Status','Documents','Next action'])$('<th>').text(t).appendTo(head);
+        for(const t of ['Claim','Order','Customer','Item / quantity','Request','Status','Courier compensation','Documents','Next action'])$('<th>').text(t).appendTo(head);
         const body=$('<tbody>').appendTo(table);
         function render(){
             body.empty();
@@ -33,11 +33,16 @@ frappe.pages['commerce-claims'].on_page_load=wrapper=>{
                 cell().text(r.customer);cell().text(r.item_code+' × '+r.qty);
                 cell().text(r.request_type).append($('<small>').text(r.reason));
                 cell().append(frappe.commerceBadge(r.status));
+                const recovery=cell().text(r.recovery_status||'—');
+                if(r.courier_case)recovery.append($('<small>').text(r.courier_case));
+                if(r.recovery_awarded)recovery.append($('<small>').text(format_currency(r.recovery_awarded,r.recovery_currency)));
                 const docs=cell();
+                if(r.refund_status)docs.append($('<small>').text(r.refund_status));
+                if(r.exchange_item)docs.append($('<small>').text('Exchange: '+r.exchange_item));
                 for(const [dt,id] of [['Delivery Note',r.return_note],['Sales Invoice',r.credit_note],['Sales Order',r.replacement]])if(id)docs.append(frappe.utils.get_form_link(dt,id,true),'<br>');
                 $('<button class="btn btn-sm co-action">').text(r.status==='Open'?'Review':r.status==='Approved'?'Process':'View').click(()=>frappe.set_route('Form','Commerce Claim',r.name)).appendTo(cell());
             }
-            if(!body.children().length)body.append('<tr><td colspan="8">No claims match this view.</td></tr>');
+            if(!body.children().length)body.append('<tr><td colspan="9">No claims match this view.</td></tr>');
         }
         filters.on('change input',render);render();
     };

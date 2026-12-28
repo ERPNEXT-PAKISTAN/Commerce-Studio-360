@@ -290,3 +290,13 @@ In Commerce Settings under Customer Credit Controls, both holds start off. Enabl
 - Credit hold checks ERPNext exposure plus wholesale items before taxes against the effective customer, group or company limit. It respects Sales Order bypass. Foreign pricing is held when a limit applies. Unsubmitted drafts do not reserve credit.
 
 After Accounts resolves the balance, retry the action. Existing ERPNext documents remain unchanged. ERPNext submission checks still apply.
+
+## Exchanges and courier claims
+
+Customers can open /commerce-claims, choose Exchange and describe the desired item. Use Replacement for the same product without a required return. For damaged or lost parcels, choose the corresponding reason.
+
+In /desk/commerce-claims open the request, check the order and evidence, and approve or reject with a customer response. For an exchange, choose a saleable item with the original unit of measure. Use Next document to draft the return Delivery Note or link an existing submitted return. After submission, use Next document again for the no-charge replacement Sales Order. Check and submit separately before resolving. Handle price differences manually in ERPNext.
+
+For approved or resolved claims, use Courier: Filed after filing with the carrier. Enter the case reference, requested amount in company currency and an internal note. Record approval with the awarded amount or record a decline. After receipt, record Received with the receipt reference. These updates log events only. Reconcile actual receipts separately in ERPNext.
+
+The customer sees the approved exchange item and credit or refund progress. A settled credit alone does not establish a refund. Refund recorded requires a submitted outgoing customer payment allocated to the credit note. Courier compensation is internal.

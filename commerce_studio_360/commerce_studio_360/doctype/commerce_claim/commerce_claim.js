@@ -21,9 +21,23 @@ frappe.ui.form.on('Commerce Claim',{
             if(frm.is_dirty())await frm.save();
             return (await frappe.call({method:'commerce_studio_360.claims.'+method,args:{name:frm.doc.name,...args},freeze:true})).message;
         };
+        const next={'':['Filed'],Filed:['Approved','Declined'],Approved:['Received']}[frm.doc.recovery_status||''];
+        if(next&&['Approved','Resolved'].includes(frm.doc.status)){
+            for(const status of next)frm.add_custom_button(__('Courier: '+status),async()=>{
+                if(frm.is_dirty())await frm.save();
+                const fields=[{fieldname:'reference',label:'Courier claim reference',fieldtype:'Data',reqd:1,default:frm.doc.courier_case,read_only:status!=='Filed'}];
+                if(status==='Filed')fields.push({fieldname:'requested',label:'Requested in company currency',fieldtype:'Currency',reqd:1});
+                if(status==='Approved')fields.push({fieldname:'awarded',label:'Award in '+frm.doc.recovery_currency,fieldtype:'Currency',reqd:1});
+                fields.push({fieldname:'note',label:'Internal note or receipt reference',fieldtype:'Small Text',reqd:1});
+                frappe.prompt(fields,async values=>{
+                    await frappe.call({method:'commerce_studio_360.recovery.record',args:{name:frm.doc.name,status,...values,reference:frm.doc.courier_case||values.reference},freeze:true});
+                    await frm.reload_doc();
+                },'Record courier update · '+status,'Record only');
+            });
+        }
         const decision=(label,action)=>frm.add_custom_button(__(label),()=>frappe.prompt(
-            [{fieldname:'response',fieldtype:'Small Text',label:'Response visible to customer',reqd:1}],
-            async({response})=>{await call('decide',{action,response});await frm.reload_doc()},label,label));
+            [...(action==='Approved'&&frm.doc.request_type==='Exchange'?[{fieldname:'exchange_item',label:'No-charge exchange item',fieldtype:'Link',options:'Item',reqd:1,get_query:()=>({filters:{disabled:0,is_sales_item:1,stock_uom:frm.doc.uom,has_variants:0}})}]:[]),{fieldname:'response',fieldtype:'Small Text',label:'Response visible to customer',reqd:1}],
+            async values=>{await call('decide',{action,...values});await frm.reload_doc()},label,label));
         if(frm.doc.status==='Open'){
             decision('Approve','Approved');decision('Reject','Rejected');
         }
@@ -41,10 +55,10 @@ frappe.ui.form.on('Commerce Claim',{
                 frappe.prompt([{fieldname:'source',fieldtype:'Select',options:option.sources,reqd:1,label:option.doctype}],
                     ({source})=>create(source),option.field==='credit_note'?'Credit note without stock movement':'Return Delivery Note','Create draft');
             });
-            if(['Return only','Credit only','Return and credit'].includes(frm.doc.request_type)){
+            if(['Exchange','Return only','Credit only','Return and credit'].includes(frm.doc.request_type)){
                 frm.add_custom_button(__('Link existing return'),async()=>{
                     const option=await call('options');
-                    if(!option.field)return frappe.msgprint(__('No return document is due'));
+                    if(!option.field||option.field==='replacement')return frappe.msgprint(__('No return document is due'));
                     frappe.prompt([{fieldname:'document',label:option.doctype,fieldtype:'Link',options:option.doctype,
                         reqd:1,get_query:()=>({filters:{docstatus:1,is_return:1,customer:frm.doc.customer}})}],
                         async values=>{await call('link_return',values);await frm.reload_doc()},'Link submitted return','Link');
