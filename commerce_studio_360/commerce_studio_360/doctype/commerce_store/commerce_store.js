@@ -2,6 +2,16 @@ frappe.ui.form.on('Commerce Store', {
     refresh(frm) {
         if (frm.is_new() || !frappe.user.has_role('System Manager') ||
             frm.doc.marketplace?.trim().toLowerCase() !== 'woocommerce') return;
+        frm.add_custom_button(__('Sync history'),()=>frappe.set_route('List','Commerce Sync Log',{store:frm.doc.name}));
+        if(frm.doc.enabled && frm.doc.hourly_import){
+            frm.add_custom_button(__('Stage now'),()=>{
+                if(frm.is_dirty())return frappe.msgprint(__('Save the store first.'));
+                frappe.confirm(__('Check yesterday and today for processing orders and stage new ones for review?'),async()=>{
+                    await frappe.xcall('commerce_studio_360.sync.request',{store:frm.doc.name});
+                    frappe.msgprint(__('Import requested. Check Sync history after the worker finishes.'));
+                });
+            });
+        }
         frm.add_custom_button(__('Preview WooCommerce orders'), () => {
             if (frm.is_dirty()) return frappe.msgprint(__('Save the store first.'));
             const d = new frappe.ui.Dialog({

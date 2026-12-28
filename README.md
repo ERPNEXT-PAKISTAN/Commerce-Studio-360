@@ -11,7 +11,7 @@ Bring marketplace orders into **ERPNext v16** from a reseller upload, a spreadsh
 | Temu and TikTok Shop | Upload supported packing slips and courier labels in **Commerce Import Center**. Matching references link pages to each order. |
 | CSV and Excel | Upload CSV or XLSX, map columns and reuse the mapping. Repeat the order reference for additional products. |
 | Customer uploads | Give a linked customer access to `/commerce-order-upload` to submit private files. |
-| WooCommerce | [Configure read-only order import](docs/MARKETPLACES.md). Live shop verification is pending. |
+| WooCommerce | [Configure manual or hourly read-only order import](docs/MARKETPLACES.md). Live shop verification is pending. |
 | Other marketplaces | Send one order per authenticated POST to the [incoming order API](docs/USER_GUIDE.md#incoming-api). |
 
 Temu and TikTok Shop support is file-based. For a new PDF layout, check the source pages and extracted quantities before approval.

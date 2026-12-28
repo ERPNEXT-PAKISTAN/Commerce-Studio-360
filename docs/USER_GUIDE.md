@@ -308,3 +308,7 @@ In Dispatch Center (/desk/commerce-dispatch), select orders and choose **Picking
 After confirming the courier label print, open **Verify packing** for one submitted Sales Order. Scan one ERPNext Item Barcode per line. A barcode with a pack UOM counts its converted stock quantity. Delete a line to undo it. Missing, excess, unknown, ambiguous or unexpected scans block confirmation. The server rechecks all quantities when you confirm. Closing before confirmation discards the scans.
 
 After packing and full delivery, select shipments and open **Manifest**. Optionally scan tracking numbers and press Enter to check parcels against the selection. Duplicate scans do not increase the tally. This tally lasts only while the dialog is open. Print the courier sheets for signature and use **Courier handover** on each order to record the actual transfer.
+
+## Scheduled WooCommerce staging
+
+System Managers can configure an optional [read-only WooCommerce connection](MARKETPLACES.md#optional-hourly-staging) in Commerce Store. Check **Sync history** for completed and failed runs. Use **Retry import** on a failed run. Review staged orders in Order Register before creating drafts.

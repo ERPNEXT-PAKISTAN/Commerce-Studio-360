@@ -1,0 +1,104 @@
+{
+  "doctype": "DocType",
+  "name": "Commerce Sync Log",
+  "module": "Commerce Studio 360",
+  "autoname": "format:C360-SYN-{#####}",
+  "field_order": [
+    "store",
+    "status",
+    "retry_of",
+    "dates_column",
+    "from_date",
+    "through_date",
+    "counts_column",
+    "staged",
+    "skipped",
+    "result_section",
+    "summary"
+  ],
+  "fields": [
+    {
+      "fieldname": "store",
+      "fieldtype": "Link",
+      "label": "Store",
+      "read_only": 1,
+      "options": "Commerce Store",
+      "in_list_view": 1
+    },
+    {
+      "fieldname": "status",
+      "fieldtype": "Select",
+      "label": "Result",
+      "read_only": 1,
+      "options": "Completed\nFailed\nSkipped",
+      "in_list_view": 1
+    },
+    {
+      "fieldname": "retry_of",
+      "fieldtype": "Link",
+      "label": "Retry of",
+      "read_only": 1,
+      "options": "Commerce Sync Log"
+    },
+    {
+      "fieldname": "dates_column",
+      "fieldtype": "Column Break",
+      "label": "",
+      "read_only": 1
+    },
+    {
+      "fieldname": "from_date",
+      "fieldtype": "Date",
+      "label": "From",
+      "read_only": 1
+    },
+    {
+      "fieldname": "through_date",
+      "fieldtype": "Date",
+      "label": "Through",
+      "read_only": 1,
+      "in_list_view": 1
+    },
+    {
+      "fieldname": "counts_column",
+      "fieldtype": "Column Break",
+      "label": "",
+      "read_only": 1
+    },
+    {
+      "fieldname": "staged",
+      "fieldtype": "Int",
+      "label": "Staged",
+      "read_only": 1,
+      "in_list_view": 1
+    },
+    {
+      "fieldname": "skipped",
+      "fieldtype": "Int",
+      "label": "Already staged",
+      "read_only": 1,
+      "in_list_view": 1
+    },
+    {
+      "fieldname": "result_section",
+      "fieldtype": "Section Break",
+      "label": "Details",
+      "read_only": 1
+    },
+    {
+      "fieldname": "summary",
+      "fieldtype": "Small Text",
+      "label": "Run summary",
+      "read_only": 1
+    }
+  ],
+  "permissions": [
+    {
+      "role": "System Manager",
+      "read": 1,
+      "report": 1
+    }
+  ],
+  "sort_field": "creation",
+  "sort_order": "DESC"
+}

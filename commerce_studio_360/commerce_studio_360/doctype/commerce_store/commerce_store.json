@@ -25,7 +25,9 @@
     "payment_terms",
     "commerce_store_column_2_3",
     "billing_method",
-    "notes"
+    "notes",
+    "sync_section",
+    "hourly_import"
   ],
   "fields": [
     {
@@ -138,6 +140,18 @@
       "fieldname": "notes",
       "fieldtype": "Small Text",
       "label": "Notes"
+    },
+    {
+      "fieldname": "sync_section",
+      "fieldtype": "Section Break",
+      "label": "WooCommerce imports"
+    },
+    {
+      "fieldname": "hourly_import",
+      "fieldtype": "Check",
+      "label": "Stage processing orders hourly for review",
+      "default": "0",
+      "description": "System Manager only. Reads yesterday and today by site date. Never submits sales documents."
     }
   ],
   "permissions": [

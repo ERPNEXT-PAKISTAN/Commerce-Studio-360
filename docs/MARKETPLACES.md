@@ -47,4 +47,17 @@ Register a lowercase marketplace name in commerce_studio_360.connectors.REGISTRY
 Adapters take operator-controlled config, start date, exclusive end date, page and
 currency. Return normalized order dictionaries and page count. Keep credentials out
 of order metadata. Validate each platform against an authorized sandbox before use.
-The framework currently supports manual pulls only.
+
+## Optional hourly staging
+
+Test the manual preview first. Only a System Manager can enable **Stage processing orders hourly for review** in Commerce Store. Save the enabled WooCommerce store. The scheduler queues a separate long job for each opted-in shop. **Stage now** requests the same job without waiting for the next hour. This setting is independent of courier tracking.
+
+Each run uses yesterday and today by site date, interpreted as shop calendar dates. It reads up to five pages of 25 processing orders, checking each page with new orders again before staging. Existing identities are skipped. New orders still require staff review. No Sales Orders are created by the job.
+
+Use **Sync history** on the store or open /desk/commerce-sync-log. A completed run shows staged and skipped counts. The summary lists new Commerce Order numbers. **Store orders** opens the store's full order list. Logs are saved when processing ends. For a missing log, check the long queue and scheduler logs.
+
+- A page failure rolls back that run's staged orders. Check the shop and use **Preview WooCommerce orders** to diagnose the problem. Choose **Retry import** on the failed log to request the original date range with current shop data. The next hourly run checks its normal rolling window.
+- For more than five pages, delayed changes to older orders, time-zone boundaries or downtime beyond the rolling window, check the affected dates manually. A successful run cannot establish that every order in a changing remote shop has been seen.
+- Disable hourly staging to stop new automatic runs. Disabling the store also stops manual pulls. Neither change reverses records already staged.
+
+Before production use, compare a sandbox shop with the imported references, dates, currencies and quantities. Verify a second run skips prior references, then test revocation and retry. No working store credentials are included.
