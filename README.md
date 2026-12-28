@@ -22,7 +22,7 @@ Open **Commerce Item Review** to find an order by tracking number and compare so
 
 ## Client server requirements
 
-Use an existing **Frappe v16 + ERPNext v16** bench with Python **3.14**. ERPNext is the only additional Frappe app required. The tested environment uses MariaDB, Node.js 24 and Yarn Classic 1.22. Use a Frappe build with the v16 Sidebar DocType. Run the commands on the client server as the bench owner, using sudo only for system packages. Replace the example site and bench directory with the actual values.
+Use an existing **Frappe v16 + ERPNext v16** bench with Python **3.14**. ERPNext is the only additional Frappe app required. The tested environment uses MariaDB, Node.js 24 and Yarn Classic 1.22. Use a Frappe build with the v16 Sidebar DocType. Run the commands on the client server as the bench owner, using sudo only for system packages. The examples use `site1.local` and `~/frappe-bench`. Replace them if your installation uses different names.
 
 | Feature | Required software | Installation |
 | --- | --- | --- |
@@ -55,12 +55,11 @@ Schedule a maintenance window. Bench can reload shared processes during app inst
 
 ```bash
 cd ~/frappe-bench
-SITE=your-site.example
 ./env/bin/python --version
 bench version
-bench --site "$SITE" list-apps
+bench --site site1.local list-apps
 ./env/bin/python -m pip check
-bench --site "$SITE" backup --with-files
+bench --site site1.local backup --with-files
 ```
 
 Verify the database, site configuration and file backups are available. Keep a protected copy outside the server. Record existing dependency conflicts before installing anything. Use either step 3A or 3B.
@@ -71,7 +70,7 @@ If the app is already in this bench, skip `get-app`. If it is already installed 
 
 ```bash
 bench get-app --branch main commerce_studio_360 https://github.com/ERPNEXT-PAKISTAN/Commerce-Studio-360.git
-bench --site "$SITE" install-app commerce_studio_360
+bench --site site1.local install-app commerce_studio_360
 ```
 
 ### 3B. Update an existing installation
@@ -90,10 +89,10 @@ yarn --cwd apps/commerce_studio_360 install --frozen-lockfile
 ### 4. Finish both installation and update
 
 ```bash
-bench --site "$SITE" migrate
+bench --site site1.local migrate
 bench build --app commerce_studio_360
-bench --site "$SITE" clear-cache
-bench --site "$SITE" list-apps
+bench --site site1.local clear-cache
+bench --site site1.local list-apps
 ./env/bin/python -m pip check
 ```
 
@@ -101,10 +100,10 @@ Reload web and background workers using the deployment's service manager during 
 
 ### 5. Verify the installation
 
-Run from the bench root in the same shell. These checks use synthetic images and read-only site checks. They do not post transactions.
+Run from the bench root. These checks use synthetic images and read-only site checks. They do not post transactions.
 
 ```bash
-bench --site "$SITE" execute commerce_studio_360.release_check.run
+bench --site site1.local execute commerce_studio_360.release_check.run
 ./env/bin/python -m unittest commerce_studio_360.tests.test_importers.TestBarcodes commerce_studio_360.tests.test_importers.TestPdfSeparation.test_image_only_pdf_uses_local_ocr_and_keeps_identity
 bench doctor
 ```
