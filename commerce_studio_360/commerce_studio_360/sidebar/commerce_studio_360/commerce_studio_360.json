@@ -96,6 +96,13 @@
       "icon": "undo-2"
     },
     {
+      "type": "Link",
+      "link_type": "DocType",
+      "link_to": "Commerce Submission",
+      "label": "Commerce Submission",
+      "icon": "undo-2"
+    },
+    {
       "type": "Section Break",
       "label": "Analytics",
       "collapsible": 1,
@@ -264,6 +271,14 @@
       "icon": ""
     },
     {
+      "type": "Link",
+      "label": "Commerce Payout Statement",
+      "link_type": "DocType",
+      "link_to": "Commerce Payout Statement",
+      "child": 1,
+      "icon": ""
+    },
+    {
       "type": "Section Break",
       "label": "Configuration",
       "collapsible": 1,
@@ -292,6 +307,22 @@
       "label": "Commerce Store",
       "link_type": "DocType",
       "link_to": "Commerce Store",
+      "child": 1,
+      "icon": ""
+    },
+    {
+      "type": "Link",
+      "label": "Commerce Sync Log",
+      "link_type": "DocType",
+      "link_to": "Commerce Sync Log",
+      "child": 1,
+      "icon": ""
+    },
+    {
+      "type": "Link",
+      "label": "Commerce Customer Alert",
+      "link_type": "DocType",
+      "link_to": "Commerce Customer Alert",
       "child": 1,
       "icon": ""
     }

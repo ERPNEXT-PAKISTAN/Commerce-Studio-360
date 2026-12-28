@@ -34,7 +34,27 @@ def setup_customer_fields():
 	]}, update=True, ignore_validate=True)
 
 
+# Composite indexes used by customer history, review and reporting queries.
+LOOKUP_INDEXES = (
+	("Commerce Order", ("customer", "creation")),
+	("Commerce Order", ("import_batch", "customer")),
+	("Commerce Order", ("company", "creation")),
+	("Commerce Order", ("company", "customer", "modified")),
+	("Commerce Claim", ("commerce_order", "item_code")),
+	("Commerce Claim", ("customer", "creation")),
+	("Commerce Submission", ("customer", "uploader", "uploaded_on")),
+	("Commerce Import Batch", ("customer", "file_sha256")),
+	("Item Ecommerce SKU", ("customer", "enabled")),
+)
+
+
+def setup_indexes():
+	for doctype, fields in LOOKUP_INDEXES:
+		frappe.db.add_index(doctype, list(fields))
+
+
 def setup():
+	setup_indexes()
 	setup_customer_fields()
 	setup_sales_price_field()
 	setup_item_ecommerce_fields()

@@ -11,3 +11,5 @@ Run only in a dedicated temporary Frappe v16 environment. The script submits syn
 The fixture receives 5 units, sells 2 for £40, collects £40 and refunds 1 for £20. The ending quantity must be 4, and the submitted invoice and credit note must both have zero outstanding. Physical printing, carrier communication and external payment transfers are outside this test.
 
 A separate savepoint tests a £40 invoice with £3 commission and £1 shipping. It checks the unsaved receipt, duplicate protection, £36 bank debit, £4 expense debit, £40 receivable credit, £16 contribution and linked bank reconciliation. A second reconciliation must fail. The test rolls back this branch before exercising the original full payment and return.
+
+Set COMMERCE_BENCHMARK=1 to stage 100 synthetic orders and measure the register query before the main test. The fixture rolls this branch back to a savepoint. The test also checks scheduler registrations, Guest permissions, a single courier handover and a gross profit of £20 on £40 net sales. These figures are synthetic and do not measure concurrent production throughput.

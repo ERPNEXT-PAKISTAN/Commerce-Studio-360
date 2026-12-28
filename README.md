@@ -20,37 +20,101 @@ Temu and TikTok Shop support is file-based. For a new PDF layout, check the sour
 
 Open **Commerce Item Review** to find an order by tracking number and compare source SKUs, attributes and ERPNext barcodes. Save a reusable reseller mapping on **Item → Ecommerce**. Keep uncertain matches in review.
 
-## Install on an existing ERPNext v16 bench
+## Client server requirements
 
-Use Python 3.14 and a compatible Frappe v16 environment. Replace `your-site.example` and the bench path.
+Use an existing **Frappe v16 + ERPNext v16** bench with Python **3.14**. ERPNext is the only additional Frappe app required. The tested environment uses MariaDB, Node.js 24 and Yarn Classic 1.22. Use a Frappe build with the v16 Sidebar DocType. Run the commands on the client server as the bench owner, using sudo only for system packages. Replace the example site and bench directory with the actual values.
+
+| Feature | Required software | Installation |
+| --- | --- | --- |
+| Scanned PDFs and images | Tesseract OCR, English language data, pytesseract, Pillow | Ubuntu + Bench |
+| PDF text, tables, page rendering and splitting | Poppler (pdfinfo and pdftoppm), pdfplumber, pdf2image, pypdf | Ubuntu + Bench |
+| QR, Code 128, Data Matrix and PDF417 reading | ZXing-C++ (Python package `zxing-cpp`, import `zxingcpp`) | Bench |
+| Customer PDFs, barcodes and QR generation | ReportLab and DejaVu Sans regular and bold | Bench + Ubuntu |
+| Excel, CSV and SKU matching | openpyxl, Python CSV and RapidFuzz | Bench |
+| Scheduled imports and reminders | Active scheduler, Redis and background workers including the long queue | Existing bench |
+
+The app declares Python packages in [pyproject.toml](pyproject.toml) and JavaScript dependencies in [package.json](package.json). Bench installs them in its own environment. QR reading does not require a separate ERPNext app, Java, ZBar or a paid service. File imports work without marketplace credentials.
+
+### 1. Install Ubuntu packages
+
+Run on each server that processes files or generates customer PDFs, including separate worker hosts. The OCR parser currently uses English.
 
 ```bash
 sudo apt update
-sudo apt install -y poppler-utils tesseract-ocr tesseract-ocr-eng
-cd ~/frappe-bench
-SITE=your-site.example
-bench --site "$SITE" backup --with-files
-bench get-app --branch main commerce_studio_360 https://github.com/ERPNEXT-PAKISTAN/Commerce-Studio-360.git
-bench --site "$SITE" install-app commerce_studio_360
-bench --site "$SITE" migrate
-bench build --app commerce_studio_360
-bench --site "$SITE" clear-cache
+sudo apt install -y build-essential poppler-utils tesseract-ocr tesseract-ocr-eng fonts-dejavu-core
+tesseract --list-langs
+pdfinfo -v
+pdftoppm -v
 ```
 
-## Update an existing main checkout
+Confirm that `eng` appears. For containers, include the packages in the image used by the web and worker services.
 
-Check for local edits first. Use this sequence only if the checkout tracks this repository’s main history. For older independent branches, preserve the checkout and reconcile its history first.
+### 2. Check the bench and back up
+
+Schedule a maintenance window. Bench can reload shared processes during app installation. Migration runs hooks from all installed apps. Check the target site carefully and stop if any command fails.
 
 ```bash
 cd ~/frappe-bench
 SITE=your-site.example
+./env/bin/python --version
+bench version
+bench --site "$SITE" list-apps
+./env/bin/python -m pip check
 bench --site "$SITE" backup --with-files
+```
+
+Verify the database, site configuration and file backups are available. Keep a protected copy outside the server. Record existing dependency conflicts before installing anything. Use either step 3A or 3B.
+
+### 3A. First installation
+
+If the app is already in this bench, skip `get-app`. If it is already installed on the site, use 3B.
+
+```bash
+bench get-app --branch main commerce_studio_360 https://github.com/ERPNEXT-PAKISTAN/Commerce-Studio-360.git
+bench --site "$SITE" install-app commerce_studio_360
+```
+
+### 3B. Update an existing installation
+
+Use this only for an unmodified checkout of this repository on main. Check the branch and remote first. Preserve local edits and resolve any divergent history before updating. The fast-forward command does not merge divergent branches.
+
+```bash
 git -C apps/commerce_studio_360 status --short --branch
-git -C apps/commerce_studio_360 pull --ff-only
+git -C apps/commerce_studio_360 remote get-url origin
+git -C apps/commerce_studio_360 rev-parse HEAD
+git -C apps/commerce_studio_360 pull --ff-only origin main
 ./env/bin/python -m pip install -e ./apps/commerce_studio_360
+yarn --cwd apps/commerce_studio_360 install --frozen-lockfile
+```
+
+### 4. Finish both installation and update
+
+```bash
 bench --site "$SITE" migrate
 bench build --app commerce_studio_360
 bench --site "$SITE" clear-cache
+bench --site "$SITE" list-apps
+./env/bin/python -m pip check
 ```
 
-After either procedure, reload your web and background workers during an approved maintenance window. On a Bench-managed deployment, `bench restart` affects the entire bench.
+Reload web and background workers using the deployment's service manager during approved maintenance. On a supported Bench-managed deployment, `bench restart` affects the entire bench. Clearing the cache alone does not refresh preloaded Python code.
+
+### 5. Verify the installation
+
+Run from the bench root in the same shell. These checks use synthetic images and read-only site checks. They do not post transactions.
+
+```bash
+bench --site "$SITE" execute commerce_studio_360.release_check.run
+./env/bin/python -m unittest commerce_studio_360.tests.test_importers.TestBarcodes commerce_studio_360.tests.test_importers.TestPdfSeparation.test_image_only_pdf_uses_local_ocr_and_keeps_identity
+bench doctor
+```
+
+Expect `checks_passed` to be true, an empty findings list and two passing tests. Review scheduler and worker status. If a Python import is missing, check the bench interpreter and the dependency installation output. If Tesseract cannot find English, verify `tesseract --list-langs` as the worker user. See the [deployment checklist](docs/DEPLOYMENT.md) for staging and rollback.
+
+## First use
+
+Open **Commerce Studio 360 → Commerce Import Center** at `/desk/commerce-import-center`. Select the reseller Customer, Company and Warehouse. Upload a non-confidential sample, compare the extracted quantities and item mappings, then review before approving a draft. Keep external connections and scheduled emails disabled until authorized.
+
+- [User guide](docs/USER_GUIDE.md)
+- [WooCommerce setup](docs/MARKETPLACES.md)
+- [Dependency reference](docs/DEPENDENCIES.md)

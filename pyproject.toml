@@ -34,7 +34,7 @@ build-backend = "flit_core.buildapi"
 
 # These apt dependencies will be installed from Ubuntu repositories when you host your app on Frappe Cloud
 [tool.frappe-cloud]
-apt-dependencies = ["poppler-utils", "tesseract-ocr", "tesseract-ocr-eng", "build-essential"]
+apt-dependencies = ["poppler-utils", "tesseract-ocr", "tesseract-ocr-eng", "fonts-dejavu-core", "build-essential"]
 
 [tool.ruff]
 line-length = 110

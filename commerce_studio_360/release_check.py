@@ -1,0 +1,105 @@
+"""Read-only app checks for bench --site SITE execute commerce_studio_360.release_check.run."""
+
+from importlib import import_module
+from pathlib import Path
+from shutil import which
+from subprocess import SubprocessError, check_output
+
+import frappe
+from frappe.utils.scheduler import is_scheduler_inactive
+
+from commerce_studio_360.install import LOOKUP_INDEXES
+
+
+def run():
+	"""Return setup gaps without exposing credentials or customer records."""
+	frappe.only_for("System Manager")
+	gaps = []
+	for dt, fields in LOOKUP_INDEXES:
+		index = frappe.db.get_index_name(list(fields))
+		if not frappe.db.has_index("tab" + dt, index):
+			gaps.append(f"Missing {dt} index {index}")
+	for dt, fields in {
+		"Item": ["ecommerce_skus"],
+		"Sales Order Item": ["custom_marketplace_retail_price"],
+		"Commerce Store": ["hourly_import"],
+		"Commerce Claim": ["exchange_item", "recovery_status"],
+		"Commerce Settings": ["hold_credit_limit", "hold_overdue"],
+		"Commerce Sync Log": ["retry_of"],
+		"Commerce Customer Alert": ["last_queue"],
+	}.items():
+		if not frappe.db.exists("DocType", dt):
+			gaps.append(f"Missing DocType {dt}")
+			continue
+		meta = frappe.get_meta(dt)
+		for field in fields:
+			if not meta.has_field(field) or (
+				not meta.issingle
+				and meta.get_field(field).fieldtype != "Table"
+				and not frappe.db.has_column(dt, field)
+			):
+				gaps.append(f"Missing field {dt}.{field}")
+	for dt, key in [("Workspace", "links"), ("Sidebar", "items")]:
+		if not frappe.db.exists(dt, "Commerce Studio 360"):
+			gaps.append(f"Missing {dt}")
+			continue
+		links = {r.link_to for r in frappe.get_doc(dt, "Commerce Studio 360").get(key)}
+		for link in (
+			"Commerce Store",
+			"Commerce Submission",
+			"Commerce Payout Statement",
+			"Commerce Sync Log",
+			"Commerce Customer Alert",
+		):
+			if link not in links:
+				gaps.append(f"Missing {dt} link to {link}")
+	for method, freq in [
+		("alerts.daily", "Daily"),
+		("sync.hourly", "Hourly"),
+		("shipments.hourly", "Hourly"),
+	]:
+		if not frappe.db.exists(
+			"Scheduled Job Type", {"method": "commerce_studio_360." + method, "stopped": 0, "frequency": freq}
+		):
+			gaps.append(f"Missing or stopped job {method}")
+	if is_scheduler_inactive(verbose=False):
+		gaps.append("Scheduler inactive")
+	for dt in frappe.get_all(
+		"DocType", filters={"module": "Commerce Studio 360", "istable": 0}, pluck="name"
+	):
+		if any(
+			frappe.has_permission(dt, perm, user="Guest")
+			for perm in ("read", "write", "create", "delete", "export")
+		):
+			gaps.append(f"Review Guest access to {dt}")
+	for command in ("tesseract", "pdftoppm", "pdfinfo"):
+		if not which(command):
+			gaps.append(f"Missing command {command}")
+	if which("tesseract"):
+		try:
+			languages = check_output(["tesseract", "--list-langs"], text=True, timeout=10)
+			if "eng" not in languages.splitlines():
+				gaps.append("Missing Tesseract English language data")
+		except OSError, SubprocessError:
+			gaps.append("Tesseract language check failed")
+	for font in ("DejaVuSans.ttf", "DejaVuSans-Bold.ttf"):
+		if not Path("/usr/share/fonts/truetype/dejavu", font).is_file():
+			gaps.append(f"Missing PDF font {font}")
+	for module in (
+		"pdfplumber",
+		"pypdf",
+		"pdf2image",
+		"pytesseract",
+		"PIL.Image",
+		"openpyxl",
+		"reportlab",
+		"zxingcpp",
+	):
+		try:
+			import_module(module)
+		except ImportError, OSError:
+			gaps.append(f"Cannot import {module} in the bench environment")
+	for asset in ("operations.js", "register.js", "performance.js", "customer_upload.js"):
+		if not Path("assets", "commerce_studio_360", "js", asset).is_file():
+			gaps.append(f"Missing public asset {asset}")
+	return {"checks_passed": not gaps, "findings": gaps}

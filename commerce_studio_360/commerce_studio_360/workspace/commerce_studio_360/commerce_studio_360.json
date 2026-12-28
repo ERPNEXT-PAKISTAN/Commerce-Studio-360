@@ -107,7 +107,7 @@
     {
       "type": "Card Break",
       "label": "Commerce records",
-      "link_count": 5
+      "link_count": 6
     },
     {
       "type": "Link",
@@ -120,6 +120,12 @@
       "link_type": "DocType",
       "link_to": "Commerce Claim",
       "label": "Commerce Claim"
+    },
+    {
+      "type": "Link",
+      "link_type": "DocType",
+      "link_to": "Commerce Submission",
+      "label": "Commerce Submission"
     },
     {
       "type": "Link",
@@ -171,7 +177,7 @@
     {
       "type": "Card Break",
       "label": "Fulfilment and payment",
-      "link_count": 4
+      "link_count": 5
     },
     {
       "type": "Link",
@@ -198,9 +204,15 @@
       "link_to": "Payment Entry"
     },
     {
+      "type": "Link",
+      "label": "Commerce Payout Statement",
+      "link_type": "DocType",
+      "link_to": "Commerce Payout Statement"
+    },
+    {
       "type": "Card Break",
       "label": "Configuration",
-      "link_count": 3
+      "link_count": 5
     },
     {
       "type": "Link",
@@ -219,6 +231,18 @@
       "label": "Commerce Store",
       "link_type": "DocType",
       "link_to": "Commerce Store"
+    },
+    {
+      "type": "Link",
+      "label": "Commerce Sync Log",
+      "link_type": "DocType",
+      "link_to": "Commerce Sync Log"
+    },
+    {
+      "type": "Link",
+      "label": "Commerce Customer Alert",
+      "link_type": "DocType",
+      "link_to": "Commerce Customer Alert"
     }
   ],
   "roles": [

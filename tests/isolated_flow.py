@@ -3,6 +3,7 @@
 import io
 import os
 from pathlib import Path
+from time import perf_counter
 
 import frappe
 from frappe.utils import today
@@ -37,6 +38,7 @@ def run():
 			or frappe.db.count("Commerce Order")
 		):
 			raise RuntimeError("Empty synthetic company required")
+		release_checks()
 		lifecycle()
 	finally:
 		frappe.db.rollback()
@@ -113,6 +115,43 @@ def payment_trial(co, customer, new):
 	frappe.db.rollback(save_point="payout_trial")
 
 
+def release_checks():
+	assert frappe.get_meta("Commerce Store").has_field("hourly_import")
+	assert frappe.get_meta("Item").has_field("ecommerce_skus")
+	assert frappe.db.exists("Desktop Icon", "Commerce Studio 360")
+	for dt in ("Commerce Sync Log", "Commerce Customer Alert"):
+		assert frappe.db.exists("DocType", dt)
+		assert not frappe.has_permission(dt, "read", user="Guest")
+	for method in ("sync.hourly", "alerts.daily"):
+		assert frappe.db.exists(
+			"Scheduled Job Type", {"method": "commerce_studio_360." + method, "stopped": 0}
+		)
+	print("schema, scheduler and guest access checks passed")
+
+
+def benchmark(customer, company, warehouse):
+	from commerce_studio_360 import ledger, workflow
+
+	frappe.db.savepoint("performance_trial")
+	start = perf_counter()
+	for i in range(100):
+		workflow.receive(
+			customer,
+			f"PERF-{i}",
+			[dict(product_name="Example Duvet", barcode="123450001", qty=2)],
+			"Demo",
+			dict(company=company, warehouse=warehouse),
+		)
+	elapsed = perf_counter() - start
+	start = perf_counter()
+	rows = ledger.report()
+	report_ms = (perf_counter() - start) * 1000
+	assert len(rows) == 100 and all(not r.sales_order for r in rows)
+	assert frappe.db.count("Commerce Order Item", {"item_code": "TEST-C360"}) == 100
+	print(f"100 orders staged in {elapsed:.2f}s, ledger {report_ms:.1f}ms")
+	frappe.db.rollback(save_point="performance_trial")
+
+
 def lifecycle():
 	from erpnext.accounts.doctype.payment_entry.payment_entry import get_payment_entry
 	from erpnext.selling.doctype.sales_order.sales_order import make_delivery_note, make_sales_invoice
@@ -152,6 +191,8 @@ def lifecycle():
 		items=[dict(item_code=item.name, t_warehouse=warehouse, qty=5, basic_rate=10)],
 	).submit()
 	frappe.db.set_single_value("Commerce Settings", "require_packing", 1)
+	if os.environ.get("COMMERCE_BENCHMARK") == "1":
+		benchmark(c.name, co, warehouse)
 	name = workflow.receive(
 		c.name,
 		"TEST-100",
@@ -208,6 +249,13 @@ def lifecycle():
 	si.insert()
 	si.submit()
 	step("Record payment")
+	from commerce_studio_360 import performance, product_profit
+
+	margins = product_profit.report(co, today(), today(), c.name)["rows"]
+	assert len(margins) == 1 and margins[0]["profit"] == 20 and margins[0]["margin"] == 50, margins
+	outcomes = performance.report(co, today(), today(), c.name)
+	assert len(outcomes) == 1 and outcomes[0]["handed"] == 1, outcomes
+	print("item profit 20, margin 50%, one handover")
 	payment_trial(co, c.name, new)
 	pe = get_payment_entry("Sales Invoice", si.name)
 	pe.reference_no = "TESTPAY"

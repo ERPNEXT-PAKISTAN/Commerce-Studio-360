@@ -7,8 +7,8 @@ database backups and site encryption keys and test restore on a separate bench.
 
 Run from the bench root with SITE set to the target staging site. Review the output
 and stop on failure at each step. Run migration only for reviewed schema changes.
-It invokes hooks from every installed application. This connector and dashboard
-change adds no schema or bundled entry point.
+It invokes hooks from every installed application. The current release
+adds composite indexes. Allow time for index creation on large tables.
 
 ```sh
 bench --site "$SITE" backup --with-files
@@ -16,6 +16,7 @@ bench --site "$SITE" list-apps
 bench --site "$SITE" migrate
 bench build --app commerce_studio_360
 bench --site "$SITE" clear-cache
+bench --site "$SITE" execute commerce_studio_360.release_check.run
 env/bin/python -m commerce_studio_360.tests.benchmark_orders
 bench doctor
 ```
