@@ -200,6 +200,7 @@ frappe.CommerceOperations = class {
             const btn=(el,t,fn)=>$('<button class="btn btn-sm btn-default">').text(t).click(fn).appendTo(el);
             const order=cell();link(order,'Commerce Order',r.name);small(order,r.customer);
             const ref=cell().text(r.external_order_id||'Check reference');small(ref,r.tracking_number||r.marketplace);
+            CommerceParcel.mount(ref[0],r.carrier,r.tracking_number);
             const state=cell();frappe.commerceBadge(r.sales_status||r.status).appendTo(state);
             state.append('<br>',frappe.commerceBadge(r.payment));
             const print=cell();

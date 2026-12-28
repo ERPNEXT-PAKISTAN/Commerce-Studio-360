@@ -238,3 +238,5 @@ Open **Margins and settlements** as a System Manager or Accounts Manager with ER
 Leave **Enable hourly AfterShip lookup** off. In Dispatch Center, Order Register or Commerce Order, use **Track parcel** beside the tracking number. Customers can use the same links in My Commerce Account or the upload history. Evri and Royal Mail links include the parcel reference when opened. If the courier asks for the tracking number, click **Copy number** and paste it on the official site. Evri may request the delivery postcode. DPD UK, DHL, UPS and FedEx open their official pages. Unknown couriers have a copy button only.
 
 The courier page opens separately. Checking a parcel does not change ERPNext. For a printed shipment with a submitted Sales Order, use **Dispatch Center → Shipment update** to record the status and evidence. The customer can then see the saved status.
+
+Use **Copy link** to copy the parcel link when available, or the courier website for manual entry. To enter a number yourself, use **Copy number**, click the courier domain (for example, **evri.com**) and paste the number into the new tab. Only share a parcel link with the intended recipient.

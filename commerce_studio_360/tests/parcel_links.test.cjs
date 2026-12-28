@@ -21,3 +21,11 @@ test('Other couriers open an official form without sharing a reference', () => {
         assert.ok(!link.href.includes('0000123456'));
     }
 });
+
+test('Manual tracking pages omit the parcel reference and stay on official hosts', () => {
+    const {website} = window.CommerceParcel;
+    assert.equal(website('Royal Mail'), 'https://www.royalmail.com/track-your-item');
+    assert.equal(website('Evri'), 'https://www.evri.com/track-a-parcel');
+    assert.equal(website('unknown'), '');
+    assert.equal(website('evri.com.evil.test'), '');
+});
