@@ -40,6 +40,7 @@ def history():
 			"creation",
 			"import_batch",
 			"tracking_number",
+			"carrier",
 			"shipment_status", "shipment_updated",
 			"source_pages",
 			"sales_order",

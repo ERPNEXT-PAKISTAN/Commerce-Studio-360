@@ -60,6 +60,7 @@ frappe.CommerceRegister = class extends frappe.CommerceOperations {
             }
             if(!info?.lines.length)items.text('No items mapped');
             $('<p>').text([r.carrier,r.tracking_number].filter(Boolean).join(' · ')||'No tracking number').appendTo(card);
+            CommerceParcel.mount(card[0],r.carrier,r.tracking_number);
             if(r.shipment_status){
                 card.append(frappe.commerceBadge(r.shipment_status));
                 $('<p>').text([r.shipment_updated,r.shipment_note].filter(Boolean).join(' · ')).appendTo(card);
@@ -297,6 +298,7 @@ frappe.CommerceRegister = class extends frappe.CommerceOperations {
             link(cell(),'Commerce Order',r.name);cell().text(r.customer);
             const dual=(a,b)=>$('<small>').text(b||'—').appendTo(cell().text(a||'—'));
             dual(r.marketplace,r.external_order_id);cell().append(frappe.commerceBadge(r.sales_status||r.status));dual(r.carrier,r.tracking_number);
+            CommerceParcel.mount(tr.children().last()[0],r.carrier,r.tracking_number);
             cell().append(frappe.commerceBadge(r.print_status));link(cell(),'Sales Order',r.sales_order);
             for(const [dt,list] of [['Delivery Note',r.deliveries],['Sales Invoice',r.invoices],['Payment Entry',r.payments]]){
                 const el=cell();if(dt==='Payment Entry')el.append(frappe.commerceBadge(r.payment));

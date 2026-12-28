@@ -118,6 +118,13 @@ frappe.ui.form.on('Commerce Order', {
 
 frappe.ui.form.on('Commerce Order', {
     async refresh(frm) {
+        const areaTracking = frm.fields_dict.tracking_number.$wrapper;
+        areaTracking.find('.c360-courier-links').remove();
+        if (!frm.is_new() && frm.doc.tracking_number) {
+            const container=$('<div class="c360-courier-links">').appendTo(areaTracking);
+            frappe.require('/assets/commerce_studio_360/js/parcel_links.js').then(()=>
+                CommerceParcel.mount(container[0],frm.doc.carrier,frm.doc.tracking_number));
+        }
         frm.add_custom_button(__('Import Center'), () => frappe.set_route('commerce-import-center'));
         if (frm.is_new()) {
             const area = frm.fields_dict.customer.$wrapper;

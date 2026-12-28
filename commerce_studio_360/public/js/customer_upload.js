@@ -218,7 +218,7 @@
      const rows=await api('source_history.history');
      target.innerHTML=rows.length?table(['Order','Reference','Marketplace','Status','Tracking','Courier status','Last update','Sales Order','Attachment'],rows.map(r=>[r.name,r.external_order_id,r.marketplace,r.status,r.tracking_number,r.shipment_status||'Pending',r.shipment_updated||'—',r.sales_order||'Pending','—'])):'No orders yet.';
      target.querySelectorAll('tbody tr').forEach((tr,i)=>{
-       const r=rows[i];if(!r.attachment)return;
+       const r=rows[i];CommerceParcel.mount(tr.cells[4],r.carrier,r.tracking_number);if(!r.attachment)return;
        const e={order:r.name,file:{name:r.attachment,size:r.bytes}};
        const b=document.createElement('button');b.className='light';b.textContent='View · '+r.attachment;b.onclick=()=>view(e);tr.lastChild.replaceChildren(b);
      });

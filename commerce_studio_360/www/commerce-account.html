@@ -47,6 +47,7 @@
 <tbody>{% for row in account[key] %}<tr>
 {% for field in fields.split() %}{% set v = row[field] %}<td>
 {% if field in ('status','progress') %}<span class="tag {{ 'wait' if v in ('Under review','Overdue','Unpaid','Rejected') else '' }}">{{ v|e }}</span>
+{% elif field == "tracking_number" and v %}{{ v|e }}<span class="parcel-link" data-carrier="{{ (row.carrier or "")|e }}" data-number="{{ v|e }}"></span>
 {% elif field in ('grand_total','outstanding_amount','value') %}{{ '%.2f'|format(v or 0) }}
 {% else %}{{ (v or '—')|e }}{% endif %}</td>{% endfor %}
 {% if kind %}<td><a href="/api/method/commerce_studio_360.customer_pdf.download?kind={{ kind }}&amp;name={{ row.name|urlencode }}">Customer PDF ↓</a> · <a href="/api/method/commerce_studio_360.account.document?kind={{ kind }}&amp;name={{ row.name|urlencode }}">Standard PDF ↓</a></td>{% endif %}</tr>{% endfor %}</tbody></table></div>
@@ -69,9 +70,11 @@
 {% else %}<p>No posted entries through this date.</p>{% endfor %}
 </section>
 </div>
+<script src="/assets/commerce_studio_360/js/parcel_links.js"></script>
 <script>
 (()=>{
  const root=document.querySelector('.ca');
+ root.querySelectorAll(".parcel-link").forEach(el=>CommerceParcel.mount(el,el.dataset.carrier,el.dataset.number));
  function show(key){
    root.querySelectorAll('section').forEach(s=>s.hidden=s.id!==key);
    root.querySelectorAll('[data-view]').forEach(b=>{

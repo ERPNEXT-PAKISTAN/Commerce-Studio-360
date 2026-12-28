@@ -232,3 +232,9 @@ An administrator must provision the site configuration key `commerce_aftership_k
 ### Margins and settlements
 
 Open **Margins and settlements** as a System Manager or Accounts Manager with ERPNext Gross Profit and Sales Invoice access. Select a company, optional customer and invoice posting dates, then refresh. The report includes all submitted sales channels for customers with a visible non-rejected Commerce Order. Compare gross profit in company currency with current receivables grouped by party account currency. Expand the document count to review invoices and credits. These balances do not include separate marketplace payout reconciliation, platform fees or courier charges unless reflected in the underlying ERPNext figures.
+
+### Tracking without a subscription
+
+Leave **Enable hourly AfterShip lookup** off. In Dispatch Center, Order Register or Commerce Order, use **Track parcel** beside the tracking number. Customers can use the same links in My Commerce Account or the upload history. Evri and Royal Mail links include the parcel reference when opened. If the courier asks for the tracking number, click **Copy number** and paste it on the official site. Evri may request the delivery postcode. DPD UK, DHL, UPS and FedEx open their official pages. Unknown couriers have a copy button only.
+
+The courier page opens separately. Checking a parcel does not change ERPNext. For a printed shipment with a submitted Sales Order, use **Dispatch Center → Shipment update** to record the status and evidence. The customer can then see the saved status.
