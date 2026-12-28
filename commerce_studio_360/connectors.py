@@ -112,18 +112,29 @@ def pull(store: str, start: str, end: str, page: int = 1, confirm: str = ""):
 		frappe.throw(
 			"Choose an enabled WooCommerce store with External Store Account ID, Customer, Company and Currency"
 		)
-	path = Path(frappe.get_site_path("private", "marketplaces.json"))
-	if not path.is_file() or path.stat().st_mode & 0o077:
-		frappe.throw("Configure private/marketplaces.json with owner-only access first")
-	config = json.loads(path.read_text()).get(store)
-	if not config or any(config.get(k) != doc.get(k) for k in ("company", "reseller", "external_account_id")):
-		frappe.throw("Connection missing or account binding changed")
+	config = connection(doc)
 	first, last = date.fromisoformat(start), date.fromisoformat(end)
 	if not 0 <= (last - first).days < 31 or page < 1:
 		frappe.throw("Choose 1 to 31 days and a positive page number")
 	rows, pages = adapter(
 		config, first.isoformat(), (last + timedelta(days=1)).isoformat(), page, doc.currency
 	)
+	return stage_rows(doc, rows, pages, confirm)
+
+
+def connection(doc):
+	store = doc.name
+	path = Path(frappe.get_site_path("private", "marketplaces.json"))
+	if not path.is_file() or path.stat().st_mode & 0o077:
+		frappe.throw("Configure private/marketplaces.json with owner-only access first")
+	config = json.loads(path.read_text()).get(store)
+	if not config or any(config.get(k) != doc.get(k) for k in ("company", "reseller", "external_account_id")):
+		frappe.throw("Connection missing or account binding changed")
+	return config
+
+
+def stage_rows(doc, rows, pages, confirm):
+	store = doc.name
 	fingerprint = hashlib.sha256(frappe.as_json([store, doc.modified, rows]).encode()).hexdigest()
 	if confirm and fingerprint != confirm:
 		frappe.throw("Orders changed. Preview again before staging.")
@@ -154,7 +165,7 @@ def pull(store: str, start: str, end: str, page: int = 1, confirm: str = ""):
 					warehouse=doc.warehouse,
 					country=country,
 					extraction_json=frappe.as_json(
-						dict(source="WooCommerce", remote_id=remote, currency=doc.currency)
+						dict(source=doc.marketplace, remote_id=remote, currency=doc.currency)
 					),
 				)
 			)
