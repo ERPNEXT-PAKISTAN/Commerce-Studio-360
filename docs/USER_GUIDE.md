@@ -251,3 +251,9 @@ Demo,0001,GBP,25.50,1.10,2.30,0,22.10
 ```
 
 Enter fees, shipping deductions and refunds as positive amounts. Expected net is gross less all three deductions. A negative difference means the reported payment is lower than expected. Review repeated references and split payouts manually. Matching checks company, customer, marketplace and external order ID. A matched row confirms statement arithmetic and the order reference only. It does not confirm bank receipt, compare ERPNext invoices or post transactions.
+
+### Save and revisit a payout
+
+After previewing a CSV, choose **Save statement** and enter the provider reference and statement date. This stores a numbered Commerce Payout Statement, including flagged rows, without posting or allocating amounts. Use **Saved statements** in Margins and settlements to reopen it. Duplicate references and equivalent file contents are blocked within a company and customer, even when rows are reordered. Partially overlapping statements still require manual review.
+
+The statement keeps its original data and initial exception count. Open it again to see current order checks, submitted Sales Orders, linked submitted invoices, credit notes and Payment Entries within your permissions. Totals are separate for each currency and include repeated rows. Whole-invoice outstanding balances may cover several orders. Marketplace gross and deductions are separate from wholesale amounts. A payment link alone does not prove that the marketplace payout cleared the bank.

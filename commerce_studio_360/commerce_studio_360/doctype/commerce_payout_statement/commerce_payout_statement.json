@@ -1,0 +1,121 @@
+{
+  "doctype": "DocType",
+  "name": "Commerce Payout Statement",
+  "module": "Commerce Studio 360",
+  "engine": "InnoDB",
+  "autoname": "format:C360-PAY-{#####}",
+  "field_order": [
+    "company",
+    "customer",
+    "statement_ref",
+    "details_column",
+    "statement_date",
+    "row_count",
+    "exceptions",
+    "summary_section",
+    "reconciliation",
+    "statement",
+    "fingerprint",
+    "reference_key"
+  ],
+  "fields": [
+    {
+      "fieldname": "company",
+      "fieldtype": "Link",
+      "label": "Company",
+      "options": "Company",
+      "in_list_view": 1,
+      "read_only": 1
+    },
+    {
+      "fieldname": "customer",
+      "fieldtype": "Link",
+      "label": "Customer",
+      "options": "Customer",
+      "in_list_view": 1,
+      "read_only": 1
+    },
+    {
+      "fieldname": "statement_ref",
+      "fieldtype": "Data",
+      "label": "Statement reference",
+      "in_list_view": 1,
+      "read_only": 1
+    },
+    {
+      "fieldname": "details_column",
+      "fieldtype": "Column Break",
+      "label": ""
+    },
+    {
+      "fieldname": "statement_date",
+      "fieldtype": "Date",
+      "label": "Statement date",
+      "in_list_view": 1,
+      "read_only": 1
+    },
+    {
+      "fieldname": "row_count",
+      "fieldtype": "Int",
+      "label": "Order rows",
+      "read_only": 1
+    },
+    {
+      "fieldname": "exceptions",
+      "fieldtype": "Int",
+      "label": "Rows flagged when saved",
+      "in_list_view": 1,
+      "read_only": 1
+    },
+    {
+      "fieldname": "summary_section",
+      "fieldtype": "Section Break",
+      "label": "Payout review"
+    },
+    {
+      "fieldname": "reconciliation",
+      "fieldtype": "HTML",
+      "label": "Reconciliation"
+    },
+    {
+      "fieldname": "statement",
+      "fieldtype": "Long Text",
+      "label": "CSV data",
+      "hidden": 1,
+      "read_only": 1
+    },
+    {
+      "fieldname": "fingerprint",
+      "fieldtype": "Data",
+      "label": "File identity",
+      "hidden": 1,
+      "unique": 1,
+      "read_only": 1
+    },
+    {
+      "fieldname": "reference_key",
+      "fieldtype": "Data",
+      "label": "Reference identity",
+      "hidden": 1,
+      "unique": 1,
+      "read_only": 1
+    }
+  ],
+  "permissions": [
+    {
+      "role": "System Manager",
+      "read": 1,
+      "report": 1,
+      "create": 1
+    },
+    {
+      "role": "Accounts Manager",
+      "read": 1,
+      "report": 1,
+      "create": 1
+    }
+  ],
+  "search_fields": "statement_ref,customer,company",
+  "sort_field": "creation",
+  "sort_order": "DESC"
+}

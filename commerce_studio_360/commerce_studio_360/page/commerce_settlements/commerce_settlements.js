@@ -7,6 +7,7 @@ frappe.pages['commerce-settlements'].on_page_load=wrapper=>{
     const start=field('From','start','Date',null,today.slice(0,8)+'01');
     const end=field('Through','end','Date',null,today);
     const body=$('<div style="padding:20px;overflow:auto">').appendTo(page.main);
+    page.add_inner_button('Saved statements',()=>frappe.set_route('List','Commerce Payout Statement',Object.fromEntries(['company','customer'].map((key,i)=>[key,[company,customer][i].get_value()]).filter(pair=>pair[1]))));
     page.add_inner_button('Check payout CSV',()=>{
         const org=company.get_value(),buyer=customer.get_value();
         if(!org||!buyer)return frappe.msgprint('Select a company and customer first.');
@@ -24,9 +25,20 @@ frappe.pages['commerce-settlements'].on_page_load=wrapper=>{
             if(file.size>500000||!file.name.toLowerCase().endsWith('.csv'))return output.text('Choose a CSV up to 500 KB.');
             input.prop('disabled',true);
             try{
-                const {message:rows}=await frappe.call({method:'commerce_studio_360.payouts.preview',args:{company:org,customer:buyer,statement:await file.text()},freeze:true});
+                const statement=await file.text();
+                const {message:rows}=await frappe.call({method:'commerce_studio_360.payouts.preview',args:{company:org,customer:buyer,statement},freeze:true});
                 const issues=rows.filter(r=>r.issues.length);
                 $('<h5>').text(rows.length+' rows · '+issues.length+' to review').appendTo(output);
+                $('<button class="btn btn-primary btn-sm mr-3">Save statement</button>').appendTo(output).click(()=>{
+                    frappe.prompt([
+                        {label:'Statement reference',fieldname:'reference',fieldtype:'Data',reqd:1},
+                        {label:'Statement date',fieldname:'statement_date',fieldtype:'Date',reqd:1}
+                    ],async values=>{
+                        const {message:name}=await frappe.call({method:'commerce_studio_360.statements.save',args:{company:org,customer:buyer,statement,...values},freeze:true});
+                        dlg.hide();
+                        frappe.set_route('Form','Commerce Payout Statement',name);
+                    },'Save original statement and flagged rows','Save');
+                });
                 const filter=$('<input type="checkbox">').appendTo($('<label>').text('Show issues only ').appendTo(output));
                 const grid=$('<table class="table table-bordered"><thead style="background:#403574;color:white"><tr></tr></thead><tbody></tbody></table>').appendTo(output);
                 for(const label of ['Row','Marketplace','Reference','Order','Currency','Gross','Fees','Shipping','Refunds','Expected net','Paid','Paid − expected','Result'])
