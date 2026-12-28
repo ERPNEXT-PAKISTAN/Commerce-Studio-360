@@ -1,4 +1,48 @@
 frappe.CommerceOperations = class {
+    verifyPacking(name){
+        const dlg=new frappe.ui.Dialog({title:'Verify packing · '+this.esc(name),size:'large',fields:[
+            {fieldtype:'Small Text',fieldname:'scans',label:'Scan product barcodes, one per line. Delete a line to undo.'},
+            {fieldtype:'HTML',fieldname:'result'}
+        ]});
+        const input=dlg.fields_dict.scans.$input;
+        const result=dlg.fields_dict.result.$wrapper.attr('aria-live','polite');
+        let revision=0,timer,verified=null,saving=false;
+        dlg.set_primary_action('Confirm packing',async()=>{
+            if(saving||!verified||verified!==input.val())return;
+            saving=true;dlg.disable_primary_action();input.prop('disabled',true);
+            try{
+                await frappe.call({method:'commerce_studio_360.fulfilment.pack',args:{name,scans:verified},freeze:true});
+                dlg.hide();await this.load();
+            }finally{
+                saving=false;input.prop('disabled',false);
+                if(dlg.$wrapper.is(':visible'))refresh();
+            }
+        });
+        function refresh(){
+            const id=++revision,scans=input.val();
+            clearTimeout(timer);verified=null;dlg.disable_primary_action();
+            result.text('Checking scans…');
+            timer=setTimeout(async()=>{
+                try{
+                    const {message:data}=await frappe.call({method:'commerce_studio_360.fulfilment.preview_packing',args:{name,scans}});
+                    if(id!==revision||input.val()!==scans)return;
+                    result.empty();
+                    const ok=data.complete;
+                    $('<strong>').addClass(ok?'text-success':'text-danger').text(ok?'All quantities match':data.rows.length?'Check missing, extra or invalid scans':'No stock items to pack').appendTo(result);
+                    for(const e of data.errors)$('<div class="text-danger">').text(e.reason+' barcode · '+e.code+' × '+e.count).appendTo(result);
+                    const t=$('<table class="table table-bordered"><thead style="background:#eeeaf9"><tr><th>Item</th><th>Unit</th><th>Required</th><th>Scanned</th><th>Missing</th><th>Extra</th></tr></thead><tbody></tbody></table>').appendTo(result);
+                    for(const row of data.rows){
+                        const tr=$('<tr>').css('background',row.extra?'#ffe6e6':row.missing?'#fff4da':'#e4f7ed').css('color','#25334b').appendTo(t.find('tbody'));
+                        for(const v of [row.item,row.unit,row.required,row.scanned,row.missing,row.extra])$('<td>').text(v).appendTo(tr);
+                    }
+                    if(ok){verified=scans;dlg.enable_primary_action()}
+                }catch{if(id===revision)result.text('Unable to verify. Correct the order or edit the scans to retry.')}
+            },220);
+        }
+        input.on('input',refresh).on('keydown',e=>{if(e.key==='Enter')e.stopPropagation()});
+        dlg.onhide=()=>{clearTimeout(timer);revision++};
+        dlg.show();refresh();
+    }
     async review(name) {
         const doc = await frappe.db.get_doc('Commerce Order', name);
         for(const row of doc.items) {
@@ -236,17 +280,13 @@ frappe.CommerceOperations = class {
             case 'Review':return this.review(name);
             case 'Check delivery':
                 return frappe.msgprint('Delivery exists without a packing record. Review the linked Delivery Note before continuing.');
-            case 'Verify packing':
-            case 'Courier handover':{
-                const pack=r.action==='Verify packing';
-                const field=pack?'scans':'tracking';
-                return frappe.prompt([{fieldname:field,fieldtype:pack?'Small Text':'Data',reqd:1,
-                    label:pack?'Scan each product barcode once per unit, one scan per line':'Scan the tracking number on the label'}],
+            case 'Verify packing':return this.verifyPacking(name);
+            case 'Courier handover':
+                return frappe.prompt([{fieldname:'tracking',fieldtype:'Data',reqd:1,label:'Scan the tracking number on the label'}],
                     async values=>{
-                        await frappe.call('commerce_studio_360.fulfilment.'+(pack?'pack':'handover'),{name,...values});
+                        await frappe.call('commerce_studio_360.fulfilment.handover',{name,...values});
                         await this.load();
                     },r.action+' · '+name,'Confirm');
-            }
             case 'Print PDF':return this.print(r);
             case 'Attach courier PDF':
                 return new frappe.ui.FileUploader({doctype:'Commerce Order',docname:name,allow_multiple:false,

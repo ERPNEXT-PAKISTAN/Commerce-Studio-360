@@ -68,7 +68,8 @@ def picking(names: str):
     totals = Counter()
     available = {}
     own = Counter()
-    for name in set(names):
+    allocations = {}
+    for name in sorted(set(names)):
         order = frappe.get_doc('Commerce Order',name)
         order.check_permission('read')
         if order.handed_over_on or order.status == 'Rejected':
@@ -79,6 +80,7 @@ def picking(names: str):
             frappe.throw('Pick only active orders with no previous deliveries')
         for row in stock_rows(doc):
             key = (row['item'],row['warehouse'],row['unit'])
+            allocations.setdefault(key, []).append(dict(order=name,qty=row['qty']))
             totals[key] += row['qty']
             available[key] = row
             own[key] += row["own"]
@@ -88,43 +90,40 @@ def picking(names: str):
         actual,reserved = row['actual'],row['reserved']
         free = max(0, actual - max(0, reserved - own[(item,warehouse,unit)]))
         result.append(dict(item=item,warehouse=warehouse,unit=unit,qty=qty,actual=actual,
-                           reserved=reserved,available=free,shortage=max(0,flt(qty-free,6))))
+                           reserved=reserved,available=free,orders=allocations[(item,warehouse,unit)],shortage=max(0,flt(qty-free,6))))
     return result
 
 
 def active(name):
     order = frappe.get_doc('Commerce Order',name,for_update=True)
     order.check_permission('write')
-    if not order.sales_order or not order.printed_on or order.handed_over_on:
+    if order.status == 'Rejected' or not order.sales_order or not order.printed_on or order.handed_over_on:
         frappe.throw('Confirm printing first. An order can only be handed over once.')
     so = frappe.get_doc('Sales Order',order.sales_order,for_update=True)
     so.check_permission('read')
-    if so.docstatus != 1 or so.status in ('Closed','On Hold') or so.customer != order.customer:
+    if so.docstatus != 1 or so.status in ('Closed','On Hold') or so.customer != order.customer or so.company != order.company:
         frappe.throw('An active submitted Sales Order for this customer is required')
     return order,so
 
 
-@frappe.whitelist(methods=['POST'])
-def pack(name: str, scans: str):
+def packing_review(name, scans):
+    from commerce_studio_360.scanning import reconcile
     order,so = active(name)
     if order.packed_on or so.per_delivered:
         frappe.throw('Already packed or delivered')
     check_stock(so)
-    needed = Counter()
-    for (item,warehouse,unit),qty in demand(so).items():
-        needed[item] += qty
-    scanned = Counter()
-    for value in scans.splitlines():
-        code = value.strip()
-        if not code:
-            continue
-        matches = frappe.get_all('Item Barcode',filters={'barcode':code},fields=['parent','uom'])
-        if len(matches)!=1 or matches[0].parent not in needed:
-            frappe.throw('Unrecognized or unexpected product barcode')
-        item = matches[0].parent
-        uom = matches[0].uom
-        scanned[item] += get_conversion_factor(item,uom,throw_if_missing=True)['conversion_factor'] if uom else 1
-    if not needed or scanned != needed:
+    return order, reconcile(demand(so), scans)
+
+
+@frappe.whitelist(methods=['POST'])
+def preview_packing(name: str, scans: str = ''):
+    return packing_review(name, scans)[1]
+
+
+@frappe.whitelist(methods=['POST'])
+def pack(name: str, scans: str):
+    order, review = packing_review(name, scans)
+    if not review['complete']:
         frappe.throw('The scanned products and quantities must match the full Sales Order')
     order.db_set(dict(packed_by=frappe.session.user,packed_on=now_datetime()))
     order.add_comment('Comment','Packing verified against Sales Order barcodes')

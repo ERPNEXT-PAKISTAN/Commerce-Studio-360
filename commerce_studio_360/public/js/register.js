@@ -100,13 +100,27 @@ frappe.CommerceRegister = class extends frappe.CommerceOperations {
     }
     async pick(rows){
         const {message}=await frappe.call('commerce_studio_360.fulfilment.picking',{names:JSON.stringify(rows.map(r=>r.name))});
-        this.sheet('Picking list',['Warehouse','Item','Unit','Required','On hand','Reserved','Available','Shortage'],
-            message.map(r=>[r.warehouse,r.item,r.unit,r.qty,r.actual,r.reserved,r.available,r.shortage]));
+        this.sheet('Picking list',['Warehouse','Item','Unit','Required','On hand','Reserved','Available','Shortage','Order allocation','Picked'],
+            message.map(r=>[r.warehouse,r.item,r.unit,r.qty,r.actual,r.reserved,r.available,r.shortage,r.orders.map(o=>o.order+" × "+o.qty).join(", "),"☐"]));
     }
     async manifest(rows){
         const {message:groups}=await frappe.call({method:'commerce_studio_360.shipments.manifest',args:{names:rows.map(r=>r.name)},freeze:true});
         const dlg=new frappe.ui.Dialog({title:'Courier manifests',size:'extra-large',fields:[{fieldtype:'HTML',fieldname:'preview'}]});
         const preview=dlg.fields_dict.preview.$wrapper;
+        const audit=$('<div>').insertBefore(preview);
+        const scan=$('<input class="form-control" placeholder="Scan tracking number and press Enter" aria-label="Manifest tracking check">').appendTo(audit);
+        const progress=$('<p aria-live="polite">').appendTo(audit);
+        const parcels=new Map(),seen=new Set();
+        const show=msg=>progress.text(seen.size+' / '+parcels.size+' labels checked · '+msg);
+        scan.on('keydown',e=>{
+            if(e.key!=='Enter')return;
+            e.preventDefault();e.stopPropagation();
+            const code=scan.val().trim();scan.val('');
+            if(!parcels.has(code))return show('Tracking number outside this manifest');
+            if(seen.has(code))return show('Already checked · '+code);
+            seen.add(code);parcels.get(code).css({background:'#dcf7e7',color:'#164435'});
+            show(seen.size===parcels.size?'All labels checked. Confirm handover separately.':'Checked · '+code);
+        });
         for(const g of groups){
             const block=$('<section>').css('break-after','page').appendTo(preview);
             $('<h3>').text(g.carrier+' · '+g.company).appendTo(block);
@@ -116,10 +130,12 @@ frappe.CommerceRegister = class extends frappe.CommerceOperations {
             const table=$('<table class="table table-bordered"><thead><tr><th>Tracking</th><th>Service</th><th>Customer</th><th>Order</th><th>Sales Order</th><th>kg</th><th>Handover</th></tr></thead></table>').appendTo(block);
             for(const r of g.rows){
                 const tr=$('<tr>').appendTo(table);
+                parcels.set(String(r.tracking).trim(),tr);
                 [r.tracking,r.service,r.customer,r.order,r.sales,r.weight||'—',r.handed||'Pending'].forEach(v=>$('<td>').text(v||'—').appendTo(tr));
             }
             $('<p>').text('Driver ____________________     Signature ____________________     Time __________').appendTo(block);
         }
+        show('Optional check only. Confirm handover separately.');
         dlg.set_primary_action('Print manifests',()=>{
             const win=window.open('','_blank');
             if(!win)return frappe.msgprint('Allow the print window first');

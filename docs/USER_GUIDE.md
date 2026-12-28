@@ -300,3 +300,11 @@ In /desk/commerce-claims open the request, check the order and evidence, and app
 For approved or resolved claims, use Courier: Filed after filing with the carrier. Enter the case reference, requested amount in company currency and an internal note. Record approval with the awarded amount or record a decline. After receipt, record Received with the receipt reference. These updates log events only. Reconcile actual receipts separately in ERPNext.
 
 The customer sees the approved exchange item and credit or refund progress. A settled credit alone does not establish a refund. Refund recorded requires a submitted outgoing customer payment allocated to the credit note. Courier compensation is internal.
+
+## Warehouse checks
+
+In Dispatch Center (/desk/commerce-dispatch), select orders and choose **Picking list**. Print the sheet. Each stock item shows the warehouse, available stock, shortage and quantity allocated to each order. Tick the paper checklist as you pick. Printing does not reserve stock.
+
+After confirming the courier label print, open **Verify packing** for one submitted Sales Order. Scan one ERPNext Item Barcode per line. A barcode with a pack UOM counts its converted stock quantity. Delete a line to undo it. Missing, excess, unknown, ambiguous or unexpected scans block confirmation. The server rechecks all quantities when you confirm. Closing before confirmation discards the scans.
+
+After packing and full delivery, select shipments and open **Manifest**. Optionally scan tracking numbers and press Enter to check parcels against the selection. Duplicate scans do not increase the tally. This tally lasts only while the dialog is open. Print the courier sheets for signature and use **Courier handover** on each order to record the actual transfer.
