@@ -1,5 +1,5 @@
 frappe.pages['commerce-settlements'].on_page_load=wrapper=>{
-    const page=frappe.ui.make_app_page({parent:wrapper,title:'Margins and settlements',single_column:true});
+    const page=frappe.ui.make_app_page({parent:wrapper,title:'Finance dashboard',single_column:true});
     const field=(label,fieldname,fieldtype,options,value)=>page.add_field({label,fieldname,fieldtype,options,default:value});
     const today=frappe.datetime.get_today();
     const company=field('Company','company','Link','Company',frappe.defaults.get_user_default('Company'));
@@ -63,12 +63,50 @@ frappe.pages['commerce-settlements'].on_page_load=wrapper=>{
         columns.forEach(v=>$('<th style="color:white">').text(v).appendTo(t.find('tr')));
         return t.find('tbody');
     }
+    let generation=0;
     async function run(){
+        const current=++generation;
         body.empty();
         if(!company.get_value())return body.text('Select a company and click Refresh.');
-        const {message:data}=await frappe.call({method:'commerce_studio_360.settlements.report',args:{company:company.get_value(),customer:customer.get_value()||'',start:start.get_value(),end:end.get_value()},freeze:true});
-        $('<p>').text('All ERPNext invoices for Commerce customers in the posting period, including other sales channels. Gross profit excludes overhead. Balances reflect current outstanding amounts.').appendTo(body);
+        const {message:data}=await frappe.call({method:'commerce_studio_360.finance.dashboard',args:{company:company.get_value(),customer:customer.get_value()||'',start:start.get_value(),end:end.get_value()},freeze:true});
+        if(current!==generation)return;
         const money=(n,c)=>format_currency(n||0,c);
+        const cards=$('<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(155px,1fr));gap:12px;margin-bottom:18px">').appendTo(body);
+        const total=k=>data.margins.reduce((sum,r)=>sum+Number(r[k]),0);
+        for(const [label,value,color] of [
+            ['Net sales',money(total('sales'),data.currency),'#31518c'],
+            ['Gross profit',money(total('profit'),data.currency),total('profit')<0?'#ac3041':'#147361'],
+            ['Overdue invoices',data.accounts.flatMap(a=>a.documents).filter(i=>i.outstanding_amount>0&&['early','late','old'].includes(i.age_group)).length,'#954d11'],
+            ['Payout rows to review',data.statement_limit?'—':data.statements.reduce((n,s)=>n+s.exceptions,0),'#593e93']
+        ]){
+            const card=$('<div style="padding:16px;border-radius:12px;color:white">').css('background',color).appendTo(cards);
+            $('<div>').text(label).appendTo(card);
+            $('<strong style="font-size:20px">').text(value).appendTo(card);
+        }
+        $('<p>').text('All ERPNext invoices for Commerce customers in the posting period, including other sales channels. Gross profit excludes overhead. Balances reflect current outstanding amounts.').appendTo(body);
+        if(data.accounts.length){
+            const ages=table('Payment aging · '+data.as_of,['Customer','Currency','Not overdue','1–30 days','31–60 days','61+ days','No due date']);
+            for(const a of data.accounts){
+                const tr=$('<tr>').appendTo(ages);
+                [a.customer,a.currency].forEach(v=>$('<td>').text(v).appendTo(tr));
+                for(const k of ['current','early','late','old','unknown']){
+                    $('<td>').text(money(a.aging[k],a.currency)).toggleClass('text-danger',k!=='current'&&a.aging[k]>0).appendTo(tr);
+                }
+            }
+        }
+        $('<h4>').text('Marketplace settlements').appendTo(body);
+        if(data.statement_limit||!data.statements.length){
+            $('<p>').text(data.statement_limit?'More than 50 statements. Narrow the dates or select a customer.':'No saved statements for this period.').appendTo(body);
+        }else{
+            $('<p>').text('By statement date. Reported deductions may belong to the reseller. Open invoice balances exclude review rows and can overlap receivables below.').appendTo(body);
+            const payouts=table('Statement detail',['Statement','Customer','Marketplace','Currency','Fees','Shipping','Net paid','Open invoices','Review rows']);
+            for(const s of data.statements){
+                const tr=$('<tr>').appendTo(payouts);
+                $('<a>').text(s.statement).attr('href',frappe.utils.get_form_link('Commerce Payout Statement',s.statement)).appendTo($('<td>').appendTo(tr));
+                [s.customer,s.marketplace,s.currency,...[s.fees,s.shipping,s.net_paid,s.open_amount].map(n=>money(n,s.currency))].forEach(v=>$('<td>').text(v).appendTo(tr));
+                $('<td>').text(s.exceptions).addClass(s.exceptions?'text-danger':'text-success').appendTo(tr);
+            }
+        }
         const margins=table('Gross profit · '+data.currency,['Customer','Net sales','Cost','Gross profit','Margin']);
         for(const r of data.margins){
             const tr=$('<tr>').appendTo(margins);
@@ -86,7 +124,7 @@ frappe.pages['commerce-settlements'].on_page_load=wrapper=>{
             for(const i of r.documents){
                 const p=$('<p>').appendTo(list);
                 $('<a>').text(i.name).attr('href',frappe.utils.get_form_link('Sales Invoice',i.name)).appendTo(p);
-                $('<small>').text(' · '+i.posting_date+' · '+i.status+' · '+money(i.outstanding_amount,r.currency)).appendTo(p);
+                $('<small>').text(' · '+i.posting_date+' · Due '+(i.due_date||'—')+' · '+i.status+' · '+money(i.outstanding_amount,r.currency)).appendTo(p);
             }
         }
     }

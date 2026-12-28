@@ -267,3 +267,9 @@ The statement keeps its original data and initial exception count. Open it again
 5. Reopen **Bank matching** and confirm **Reconcile submitted payment** only after checking the bank transaction. This updates bank clearance. The linked deposit appears on subsequent reviews.
 
 Use ERPNext directly for partial settlements, refunds, currency conversions and statements over 100 rows. Resolve mismatches before recording a receipt. With Gross Profit access and matching totals, contribution estimates invoice net sales less product cost and company deductions. It excludes overhead.
+
+## Finance dashboard
+
+Open Margins and settlements at /desk/commerce-settlements. Select a company, optional customer and dates, then click Refresh. Invoice posting dates filter sales and balances across all channels for Commerce customers. Aging uses current outstanding balances and today's date. Credits appear separately.
+
+The marketplace table uses statement dates. Reported fees and shipping can include reseller expenses. Open invoices are already part of receivables when both date filters include them. Repeated invoice links within the selection and uncertain matches go to review. Click a statement to inspect it. For more than 50 statements, narrow the selection.
