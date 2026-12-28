@@ -240,3 +240,14 @@ Leave **Enable hourly AfterShip lookup** off. In Dispatch Center, Order Register
 The courier page opens separately. Checking a parcel does not change ERPNext. For a printed shipment with a submitted Sales Order, use **Dispatch Center → Shipment update** to record the status and evidence. The customer can then see the saved status.
 
 Use **Copy link** to copy the parcel link when available, or the courier website for manual entry. To enter a number yourself, use **Copy number**, click the courier domain (for example, **evri.com**) and paste the number into the new tab. Only share a parcel link with the intended recipient.
+
+### Check a marketplace payout CSV
+
+In **Margins and settlements**, select the company and reseller customer, then click **Check payout CSV** and download the header template. The file defines the period independently of the report date filters. Use one row per external order and format order IDs as text to preserve leading zeros. Use UTF-8 CSV up to 500 rows and 500 KB.
+
+```csv
+marketplace,external_order_id,currency,gross,fees,shipping,refunds,net_paid
+Demo,0001,GBP,25.50,1.10,2.30,0,22.10
+```
+
+Enter fees, shipping deductions and refunds as positive amounts. Expected net is gross less all three deductions. A negative difference means the reported payment is lower than expected. Review repeated references and split payouts manually. Matching checks company, customer, marketplace and external order ID. A matched row confirms statement arithmetic and the order reference only. It does not confirm bank receipt, compare ERPNext invoices or post transactions.

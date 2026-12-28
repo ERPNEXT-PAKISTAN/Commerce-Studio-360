@@ -7,6 +7,44 @@ frappe.pages['commerce-settlements'].on_page_load=wrapper=>{
     const start=field('From','start','Date',null,today.slice(0,8)+'01');
     const end=field('Through','end','Date',null,today);
     const body=$('<div style="padding:20px;overflow:auto">').appendTo(page.main);
+    page.add_inner_button('Check payout CSV',()=>{
+        const org=company.get_value(),buyer=customer.get_value();
+        if(!org||!buyer)return frappe.msgprint('Select a company and customer first.');
+        const dlg=new frappe.ui.Dialog({title:'Marketplace payout check',size:'extra-large',fields:[{fieldtype:'HTML',fieldname:'preview'}]});
+        const panel=dlg.fields_dict.preview.$wrapper;
+        $('<h5>').text(org+' · '+buyer).appendTo(panel);
+        $('<p>').text('One row per order. Use positive fees, shipping deductions and refunds. The CSV sets the period. This checks statement arithmetic and order references only. No payments are posted.').appendTo(panel);
+        $('<a download="commerce-payout.csv">').attr('href','data:text/csv;charset=utf-8,'+encodeURIComponent('marketplace,external_order_id,currency,gross,fees,shipping,refunds,net_paid\r\n')).text('Download CSV template').appendTo(panel);
+        const input=$('<input type="file" accept=".csv" class="form-control my-3" aria-label="Payout CSV">').appendTo(panel);
+        const output=$('<div style="overflow:auto;max-height:52vh">').appendTo(panel);
+        input.on('change',async()=>{
+            output.empty();
+            const file=input[0].files[0];
+            if(!file)return;
+            if(file.size>500000||!file.name.toLowerCase().endsWith('.csv'))return output.text('Choose a CSV up to 500 KB.');
+            input.prop('disabled',true);
+            try{
+                const {message:rows}=await frappe.call({method:'commerce_studio_360.payouts.preview',args:{company:org,customer:buyer,statement:await file.text()},freeze:true});
+                const issues=rows.filter(r=>r.issues.length);
+                $('<h5>').text(rows.length+' rows · '+issues.length+' to review').appendTo(output);
+                const filter=$('<input type="checkbox">').appendTo($('<label>').text('Show issues only ').appendTo(output));
+                const grid=$('<table class="table table-bordered"><thead style="background:#403574;color:white"><tr></tr></thead><tbody></tbody></table>').appendTo(output);
+                for(const label of ['Row','Marketplace','Reference','Order','Currency','Gross','Fees','Shipping','Refunds','Expected net','Paid','Paid − expected','Result'])
+                    $('<th style="color:white;white-space:nowrap">').text(label).appendTo(grid.find('thead tr'));
+                for(const r of rows){
+                    const tr=$('<tr>').toggleClass('passed',!r.issues.length).appendTo(grid.find('tbody'));
+                    const cell=v=>$('<td>').text(v).appendTo(tr);
+                    [r.row,r.marketplace,r.external_order_id].forEach(cell);
+                    if(r.order)$('<a>').text(r.order).attr('href',frappe.utils.get_form_link('Commerce Order',r.order)).appendTo(cell(''));
+                    else cell('—');
+                    [r.currency,r.gross,r.fees,r.shipping,r.refunds,r.expected,r.net_paid,r.difference].forEach(cell);
+                    cell(r.issues.join(' · ')||'Matched').addClass(r.issues.length?'text-danger':'text-success');
+                }
+                filter.change(()=>grid.find('.passed').toggle(!filter.prop('checked')));
+            }finally{input.prop('disabled',false)}
+        });
+        dlg.show();
+    });
     function table(title,columns){
         $('<h4 style="margin-top:22px">').text(title).appendTo(body);
         const t=$('<table class="table table-bordered" style="min-width:760px"><thead style="background:#403574;color:white"><tr></tr></thead><tbody></tbody></table>').appendTo(body);
