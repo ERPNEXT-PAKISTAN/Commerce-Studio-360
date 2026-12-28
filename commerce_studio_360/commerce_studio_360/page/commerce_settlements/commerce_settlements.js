@@ -7,6 +7,27 @@ frappe.pages['commerce-settlements'].on_page_load=wrapper=>{
     const start=field('From','start','Date',null,today.slice(0,8)+'01');
     const end=field('Through','end','Date',null,today);
     const body=$('<div style="padding:20px;overflow:auto">').appendTo(page.main);
+    if(frappe.user.has_role('System Manager')){
+        page.add_inner_button('Customer alerts',()=>frappe.set_route('List','Commerce Customer Alert'));
+        page.add_inner_button('Courier & returns',async()=>{await frappe.require('/assets/commerce_studio_360/js/performance.js');frappe.commercePerformance(company.get_value(),customer.get_value(),start.get_value(),end.get_value())});
+    }
+    page.add_inner_button('Item margins',async()=>{
+        const args={company:company.get_value(),customer:customer.get_value()||'',start:start.get_value(),end:end.get_value()};
+        if(!args.company||!args.start||!args.end)return frappe.msgprint('Choose a company and date range.');
+        const data=await frappe.xcall('commerce_studio_360.product_profit.report',args);
+        const dlg=new frappe.ui.Dialog({title:'Item margins · '+frappe.utils.escape_html(data.currency),size:'extra-large',fields:[{fieldname:'results',fieldtype:'HTML'}]});
+        const root=dlg.fields_dict.results.$wrapper.css('overflow','auto');
+        $('<p>').text('Invoice posting dates · Only invoice lines linked to Commerce Sales Orders. Gross profit excludes marketplace deductions and overhead.').appendTo(root);
+        const grid=$('<table class="table table-bordered"><thead style="background:#eeeafa"><tr><th>Customer</th><th>Marketplace</th><th>Item</th><th>Net sales</th><th>Cost</th><th>Gross profit</th><th>Margin</th></tr></thead><tbody></tbody></table>').appendTo(root);
+        for(const row of data.rows){
+            const tr=$('<tr>').appendTo(grid.find('tbody'));
+            for(const v of [row.customer,row.marketplace,row.item,...[row.sales,row.cost,row.profit].map(x=>format_currency(x,data.currency)),row.margin==null?'—':row.margin+'%'])
+                $('<td>').text(v).appendTo(tr);
+            tr.toggleClass('text-danger',row.profit<0);
+        }
+        if(!data.rows.length)$('<p>').text('No linked invoice lines in this period.').appendTo(root);
+        dlg.show();
+    });
     page.add_inner_button('Credit review',async()=>{
         const args={company:company.get_value(),customer:customer.get_value()};
         if(!args.company||!args.customer)return frappe.msgprint('Select a company and customer first.');

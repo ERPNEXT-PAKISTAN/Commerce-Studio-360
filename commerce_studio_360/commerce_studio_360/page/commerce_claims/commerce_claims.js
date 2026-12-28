@@ -1,5 +1,9 @@
 frappe.pages['commerce-claims'].on_page_load=wrapper=>{
     const page=frappe.ui.make_app_page({parent:wrapper,title:'Returns & Claims',single_column:true});
+    page.add_inner_button('Courier & returns',async()=>{
+        await frappe.require('/assets/commerce_studio_360/js/performance.js');
+        frappe.commercePerformance(frappe.defaults.get_user_default('Company'));
+    });
     page.set_primary_action('New claim',()=>frappe.new_doc('Commerce Claim'),'add');
     page.set_secondary_action('Refresh',()=>wrapper.load(),'refresh');
     const root=$('<div class="co-ops">').appendTo(page.main);

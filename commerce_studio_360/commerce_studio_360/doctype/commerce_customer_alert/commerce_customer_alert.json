@@ -1,0 +1,138 @@
+{
+  "doctype": "DocType",
+  "name": "Commerce Customer Alert",
+  "module": "Commerce Studio 360",
+  "track_changes": 1,
+  "autoname": "format:C360-ALT-{#####}",
+  "field_order": [
+    "company",
+    "customer",
+    "portal_user",
+    "options_column",
+    "enabled",
+    "order_updates",
+    "payment_reminders",
+    "grace_days",
+    "history_section",
+    "last_check",
+    "last_reminder",
+    "history_column",
+    "last_result",
+    "last_queue",
+    "binding"
+  ],
+  "fields": [
+    {
+      "fieldname": "company",
+      "fieldtype": "Link",
+      "label": "Company",
+      "options": "Company",
+      "in_list_view": 1,
+      "reqd": 1
+    },
+    {
+      "fieldname": "customer",
+      "fieldtype": "Link",
+      "label": "Customer",
+      "options": "Customer",
+      "in_list_view": 1,
+      "reqd": 1
+    },
+    {
+      "fieldname": "portal_user",
+      "fieldtype": "Link",
+      "label": "Portal user",
+      "options": "User",
+      "in_list_view": 1,
+      "reqd": 1
+    },
+    {
+      "fieldname": "options_column",
+      "fieldtype": "Column Break",
+      "label": ""
+    },
+    {
+      "fieldname": "enabled",
+      "fieldtype": "Check",
+      "label": "Enable scheduled email",
+      "in_list_view": 1,
+      "default": "0",
+      "description": "Save disabled and preview first. Enable only with the recipient’s authorization."
+    },
+    {
+      "fieldname": "order_updates",
+      "fieldtype": "Check",
+      "label": "Daily order changes"
+    },
+    {
+      "fieldname": "payment_reminders",
+      "fieldtype": "Check",
+      "label": "Weekly overdue reminders"
+    },
+    {
+      "fieldname": "grace_days",
+      "fieldtype": "Int",
+      "label": "Days past due before reminders",
+      "default": "0",
+      "non_negative": 1
+    },
+    {
+      "fieldname": "history_section",
+      "fieldtype": "Section Break",
+      "label": "Delivery history"
+    },
+    {
+      "fieldname": "last_check",
+      "fieldtype": "Datetime",
+      "label": "Last successful check",
+      "read_only": 1,
+      "no_copy": 1
+    },
+    {
+      "fieldname": "last_reminder",
+      "fieldtype": "Date",
+      "label": "Last reminder queued",
+      "read_only": 1,
+      "no_copy": 1
+    },
+    {
+      "fieldname": "history_column",
+      "fieldtype": "Column Break",
+      "label": ""
+    },
+    {
+      "fieldname": "last_result",
+      "fieldtype": "Data",
+      "label": "Last result",
+      "read_only": 1,
+      "no_copy": 1,
+      "in_list_view": 1
+    },
+    {
+      "fieldname": "last_queue",
+      "fieldtype": "Link",
+      "label": "Latest queued email",
+      "options": "Email Queue",
+      "read_only": 1,
+      "no_copy": 1
+    },
+    {
+      "fieldname": "binding",
+      "fieldtype": "Data",
+      "label": "Subscription key",
+      "hidden": 1,
+      "read_only": 1,
+      "unique": 1,
+      "no_copy": 1
+    }
+  ],
+  "permissions": [
+    {
+      "role": "System Manager",
+      "read": 1,
+      "write": 1,
+      "create": 1,
+      "report": 1
+    }
+  ]
+}

@@ -312,3 +312,18 @@ After packing and full delivery, select shipments and open **Manifest**. Optiona
 ## Scheduled WooCommerce staging
 
 System Managers can configure an optional [read-only WooCommerce connection](MARKETPLACES.md#optional-hourly-staging) in Commerce Store. Check **Sync history** for completed and failed runs. Use **Retry import** on a failed run. Review staged orders in Order Register before creating drafts.
+
+## Customer email alerts
+
+As System Manager, open Finance dashboard → Customer alerts or /desk/commerce-customer-alert. Create a subscription for one company, customer and enabled Website User. The email address must be that user's login and the login must belong to exactly one customer. Use a separate subscription for each authorized recipient.
+
+1. Select daily order updates, weekly payment reminders or both. Enter the number of extra days after the due date to allow before a reminder.
+2. Leave Enable scheduled email unchecked, save and choose Preview email. Preview includes eligible overdue balances even within the seven-day waiting period.
+3. After verifying the address, outgoing mail configuration and recipient authorization, enable and save. Order changes are tracked from activation. The daily job includes up to 50 recently changed orders. Reminders include open overdue invoices for the company and customer across all sales channels, grouped by account currency.
+4. Check Last result and Latest queued email. Queued means the message entered ERPNext Email Queue. Verify delivery there. Disable the subscription to stop future checks. Review any previously queued messages separately.
+
+## Courier, returns and item performance
+
+Open Returns & Claims → Courier & returns. Select company, optional customer and import dates, then Refresh. The report groups current outcomes by courier and marketplace. Claim rate counts each order once even with several claims. Damage and open claim counts use individual claims. Awards awaiting receipt count approved courier claims. Rejected records are excluded.
+
+System Managers can also open Courier & returns from the Finance dashboard. Item margins is available there to authorized finance users with Gross Profit access. This report uses invoice posting dates and includes only ERPNext Gross Profit item rows linked to Commerce Sales Orders for the same customer. Rows without a matching Sales Order are excluded. Gross profit excludes marketplace fees and overhead. Check Bank matching for statement-specific contribution.
