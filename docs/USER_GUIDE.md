@@ -273,3 +273,9 @@ Use ERPNext directly for partial settlements, refunds, currency conversions and 
 Open Margins and settlements at /desk/commerce-settlements. Select a company, optional customer and dates, then click Refresh. Invoice posting dates filter sales and balances across all channels for Commerce customers. Aging uses current outstanding balances and today's date. Credits appear separately.
 
 The marketplace table uses statement dates. Reported fees and shipping can include reseller expenses. Open invoices are already part of receivables when both date filters include them. Repeated invoice links within the selection and uncertain matches go to review. Click a statement to inspect it. For more than 50 statements, narrow the selection.
+
+## Customer finances
+
+From Submit orders or My account choose **My finances** (/commerce-finance). Sign in with the portal user linked to one Customer. Open invoices and credits cover all dates and are grouped by company and account currency. Click an invoice number for a customer PDF.
+
+Choose From and Through and click **Apply dates** to filter payments and statement downloads. The PDF and CSV include ledger opening and closing balances. These can differ from open invoice totals because the ledger includes advances and other entries.
