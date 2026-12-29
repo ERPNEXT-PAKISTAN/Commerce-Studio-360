@@ -142,6 +142,7 @@ def verify(site):
 		"-m",
 		"unittest",
 		APP + ".tests.test_importers.TestBarcodes",
+		APP + ".tests.test_importers.TestTabularImport",
 		APP + ".tests.test_importers.TestPdfSeparation.test_image_only_pdf_uses_local_ocr_and_keeps_identity",
 		APP + ".tests.test_mail_intake",
 	)

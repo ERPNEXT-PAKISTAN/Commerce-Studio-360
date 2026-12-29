@@ -5,18 +5,18 @@ ERPNext and Frappe versions and dependency conflicts first. Verify OCR languages
 with tesseract --list-langs. Confirm sufficient disk space. Protect private files,
 database backups and site encryption keys and test restore on a separate bench.
 
-Run from the bench root with SITE set to the target staging site. Review the output
+Run from the bench root replacing site1.local with the target staging site. Review the output
 and stop on failure at each step. Run migration only for reviewed schema changes.
 It invokes hooks from every installed application. The current release
 adds composite indexes. Allow time for index creation on large tables.
 
 ```sh
-bench --site "$SITE" backup --with-files
-bench --site "$SITE" list-apps
-bench --site "$SITE" migrate
+bench --site site1.local backup --with-files
+bench --site site1.local list-apps
+bench --site site1.local migrate
 bench build --app commerce_studio_360
-bench --site "$SITE" clear-cache
-bench --site "$SITE" execute commerce_studio_360.release_check.run
+bench --site site1.local clear-cache
+bench --site site1.local execute commerce_studio_360.release_check.run
 env/bin/python -m commerce_studio_360.tests.benchmark_orders
 bench doctor
 ```
