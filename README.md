@@ -50,6 +50,41 @@ pdftoppm -v
 
 Confirm that `eng` appears. For containers, include the packages in the image used by the web and worker services.
 
+### Deployment helper for a second server
+
+After installing the Ubuntu packages above, use this helper **or** follow manual steps 2–5 below. Run in the target bench as its owner during an approved maintenance window. The helper works on an existing ERPNext v16 site. It does not create a site, move business records between servers, or copy credentials.
+
+```bash
+cd ~/frappe-bench
+git clone --depth 1 --branch main https://github.com/ERPNEXT-PAKISTAN/Commerce-Studio-360.git ~/commerce-deploy
+./env/bin/python ~/commerce-deploy/scripts/deploy.py check site1.local
+```
+
+If you already cloned the helper into this location, update it with `git -C ~/commerce-deploy pull --ff-only origin main` instead of cloning again. Review versions, available disk space and any reported conflicts. Choose one operation.
+
+**New installation**
+
+```bash
+./env/bin/python ~/commerce-deploy/scripts/deploy.py install site1.local
+```
+
+**Upgrade an existing installation**
+
+```bash
+./env/bin/python ~/commerce-deploy/scripts/deploy.py update site1.local
+```
+
+Both operations take a full backup under the bench owner's home directory before changing the bench. Keep the private backup path printed by the command. Archive readability checks do not replace a restore test. Encrypted backups are checked for file presence and size only. Retain the encryption key separately.
+
+The helper stops before migration if it detects new pip conflicts. It does not automatically undo earlier changes. App code, dependencies and built assets are shared by the bench. Coordinate other sites using the app. Bench get-app can reload shared processes. The helper does not run bench update or explicitly restart services.
+
+After the approved worker reload, run the following and complete the [client acceptance checklist](docs/DEPLOYMENT.md#client-acceptance).
+
+```bash
+./env/bin/python ~/commerce-deploy/scripts/deploy.py verify site1.local
+bench doctor
+```
+
 ### 2. Check the bench and back up
 
 Schedule a maintenance window. Bench can reload shared processes during app installation. Migration runs hooks from all installed apps. Check the target site carefully and stop if any command fails.

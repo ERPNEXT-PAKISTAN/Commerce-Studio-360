@@ -33,3 +33,13 @@ For a production change obtain maintenance approval and record each deployed Git
 revision. Reload only approved services when required. On failure disable the
 connector and revert to the recorded release. For schema changes rehearse restoring
 matching database and file backups in isolation before any approved cutover.
+
+## Client acceptance
+
+1. Confirm the expected company, selling currency, warehouse, reseller Customer, portal login and selling price list. Configure reseller aliases in Item → Ecommerce. A fresh installation does not transfer source-site records.
+2. Run the deployment helper in verify mode as the bench owner. Check the scheduler, short and long workers, worker logs and the Commerce Studio 360 desktop icon. Keep a protected copy of the backup off-server.
+3. Test a synthetic multi-order attachment on staging. Compare quantities and item mappings, stage it twice and verify the second import skips duplicates. Do not submit stock, sales or accounting fixtures on the live company.
+4. Test a restricted customer login. Check that only that customer's orders, invoices and statements appear. Check staff access separately.
+5. For email intake configure the client's incoming Email Account and mailbox permissions. Check a private sample attachment in Import Center → From email. Verify the original message retains its attachment. Test outbound mail with an authorized recipient and confirm delivery independently of queue status.
+6. Keep shop writes, scheduled imports and customer notifications disabled until their owners approve the recipient, credentials and sandbox results. The private marketplace configuration lives outside the app and outside the standard files backup. Provision it separately for each server.
+7. Keep the pre-change revision, site encryption key, database and file archives together under restricted access. Stop on errors. Before rollback, assess any new transactions and restore the matching code, configuration and data on an isolated bench first.
