@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import csv
+import math
 from collections import OrderedDict
 from pathlib import Path
 
@@ -81,9 +82,12 @@ def analyze_tabular(path: str | Path, mapping: dict[str, str] | None = None, def
     for row_count, raw in enumerate(_rows(path), 1):
         if row_count > max_rows:
             raise ValueError(f'File exceeds {max_rows} rows')
+        if not any(str(v).strip() for v in raw.values() if v is not None):
+            continue
         values = {field: raw.get(column) for field, column in mapping.items()}
         values = {**defaults, **{key: value for key, value in values.items() if value not in (None, '')}}
         external_id = str(values.get('external_order_id') or '').strip()
+        values['external_order_id'] = external_id or None
         # Never combine rows with missing identity solely by address or customer.
         key = (str(values.get('company') or ''), str(values.get('marketplace') or '').casefold(),
                str(values.get('store') or ''), external_id) if external_id else ('review-row', row_count)
@@ -98,8 +102,8 @@ def analyze_tabular(path: str | Path, mapping: dict[str, str] | None = None, def
                 order['errors'].append(f'Conflicting {field} on row {row_count}')
         qty = values.get('qty')
         try:
-            qty = float(qty) if qty not in (None, '') else None
-            if qty is not None and (qty <= 0 or qty != qty):
+            qty = float(qty)
+            if qty <= 0 or not math.isfinite(qty):
                 raise ValueError
         except (ValueError, TypeError):
             order['errors'].append(f'Invalid quantity on row {row_count}')
@@ -110,5 +114,5 @@ def analyze_tabular(path: str | Path, mapping: dict[str, str] | None = None, def
     orders = list(groups.values())
     for order in orders:
         order['quantity_total'] = sum(item.get('qty') or 0 for item in order['items'])
-        order['needs_identity_review'] = not all(order.get(key) for key in ('company', 'marketplace', 'store', 'external_order_id'))
+        order['needs_identity_review'] = not bool(order['external_order_id'])
     return {'headers': columns, 'mapping': mapping, 'row_count': row_count, 'orders': orders}

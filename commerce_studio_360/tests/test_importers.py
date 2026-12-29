@@ -29,6 +29,39 @@ class TestTabularImport(unittest.TestCase):
             self.assertEqual([len(order['items']) for order in result['orders']], [3, 1])
             self.assertEqual(result['orders'][0]['quantity_total'], 4)
 
+    def test_customer_files_without_store(self):
+        with tempfile.TemporaryDirectory() as folder:
+            rows = [
+                ['Order ID', 'SKU', 'Quantity'],
+                ['  SAMPLE-A  ', 'A', 1],
+                ['SAMPLE-A', 'B', 2],
+                [' ', ' ', ' '],
+                ['SAMPLE-B', 'C', 1],
+                [' ', 'D', 1],
+            ]
+            for extension in ('csv', 'xlsx'):
+                path = Path(folder) / ('orders.' + extension)
+                if extension == 'csv':
+                    with path.open('w', newline='') as output:
+                        csv.writer(output).writerows(rows)
+                else:
+                    book = Workbook()
+                    for row in rows:
+                        book.active.append(row)
+                    book.save(path)
+                orders = analyze_tabular(path, defaults={'customer': 'Example'})['orders']
+                self.assertEqual([o['quantity_total'] for o in orders], [3, 1, 1])
+                self.assertEqual([o['needs_identity_review'] for o in orders], [False, False, True])
+                self.assertEqual(orders[0]['external_order_id'], 'SAMPLE-A')
+
+    def test_missing_and_nonfinite_quantities_are_flagged(self):
+        with tempfile.TemporaryDirectory() as folder:
+            path = Path(folder) / 'orders.csv'
+            path.write_text('Order ID,SKU,Quantity\nA,A,inf\nA,B,NaN\nA,C,\nA,D,-1\n')
+            order = analyze_tabular(path)['orders'][0]
+            self.assertEqual(len(order['errors']), 4)
+            self.assertEqual(order['quantity_total'], 0)
+
     def test_missing_id_rows_are_not_merged(self):
         with tempfile.TemporaryDirectory() as folder:
             path = Path(folder) / 'orders.xlsx'

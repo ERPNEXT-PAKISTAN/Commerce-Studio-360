@@ -43,3 +43,7 @@ matching database and file backups in isolation before any approved cutover.
 5. For email intake configure the client's incoming Email Account and mailbox permissions. Check a private sample attachment in Import Center → From email. Verify the original message retains its attachment. Test outbound mail with an authorized recipient and confirm delivery independently of queue status.
 6. Keep shop writes, scheduled imports and customer notifications disabled until their owners approve the recipient, credentials and sandbox results. The private marketplace configuration lives outside the app and outside the standard files backup. Provision it separately for each server.
 7. Keep the pre-change revision, site encryption key, database and file archives together under restricted access. Stop on errors. Before rollback, assess any new transactions and restore the matching code, configuration and data on an isolated bench first.
+
+## Check spreadsheet preview
+
+Download [client-preview.csv](client-preview.csv). In Commerce Import Center, select a Customer, leave Store blank and preview the file. Expect two orders with three item rows and four units total. DEMO-A has three units and DEMO-B has one. Unmapped demo SKUs are expected. Stop at preview and discard the sample without staging it.

@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import hashlib
 import json
+import math
 from pathlib import Path
 
 import frappe
@@ -563,6 +564,8 @@ def _stage_file(file_url: str, mapping=None, defaults=None, corrections=None,
             if item.get('qty') not in (None, ''):
                 try:
                     item['qty'] = float(item['qty'])
+                    if not math.isfinite(item['qty']) or item['qty'] <= 0:
+                        frappe.throw('Quantity must be a finite positive number')
                 except (TypeError, ValueError):
                     frappe.throw('Corrected quantity must be numeric')
             else:

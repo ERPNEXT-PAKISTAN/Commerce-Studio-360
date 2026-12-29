@@ -1,0 +1,4 @@
+external_order_id,marketplace,external_sku,product_name,qty,marketplace_retail_price
+DEMO-A,Direct,DEMO-DUVET,Sample duvet,1,20.00
+DEMO-A,Direct,DEMO-PILLOW,Sample pillow,2,5.00
+DEMO-B,Direct,DEMO-PILLOW,Sample pillow,1,5.00
