@@ -1,6 +1,9 @@
 {% extends "templates/web.html" %}
 {% set full_width = true %}
 {% block page_content %}
+{% import "templates/includes/commerce_portal_nav.html" as portal_nav %}
+{% set show_navigation = is_logged_in and portal_ready %}
+{% if show_navigation %}{{ portal_nav.tabs('order-upload') }}{% endif %}
 <link rel="stylesheet" href="/assets/commerce_studio_360/css/customer_upload.css?v=5">
 <div id="c360-portal">
 {% if not is_logged_in %}
@@ -9,7 +12,7 @@
 <p>{{ portal_error|e }}</p>
 {% else %}
 <div class="hero"><div><span class="eyebrow">RESELLER PORTAL</span><h1>Submit orders</h1>{{ customer|e }} · Private uploads</div>
-<a href="/portal">Portal home</a><a href="/commerce-finance">My finances</a><a href="/commerce-account">My account</a><a href="/commerce-submissions">My uploads &amp; status</a><a href="/commerce-claims">Returns &amp; claims</a></div>
+</div>
 <section class="panel">
 <div class="rowbar"><h2 class="grow">1 &nbsp; Choose attachments</h2><a href="/assets/commerce_studio_360/orders-template.csv" download>Download CSV template ↓</a></div>
 <div class="drop rowbar"><button id="pick">Choose files</button><input type="file" accept=".pdf,.xlsx,.csv,.png,.jpg,.jpeg,.webp" multiple hidden id="c360-files">
@@ -33,4 +36,5 @@
 <script src="/assets/commerce_studio_360/js/customer_upload.js?v=4"></script>
 {% endif %}
 </div>
+{% if show_navigation %}{{ portal_nav.pager('order-upload') }}{% endif %}
 {% endblock %}

@@ -2,6 +2,9 @@
 {% block footer %}{% endblock %}
 {% set full_width = true %}
 {% block page_content %}
+{% import "templates/includes/commerce_portal_nav.html" as portal_nav %}
+
+{{ portal_nav.tabs('portal') }}
 <style>
 .c-home{width:96%;max-width:1640px;margin:24px auto 48px;color:#28243a;overflow-wrap:anywhere}
 .c-home .welcome,.c-home .heading{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:16px}

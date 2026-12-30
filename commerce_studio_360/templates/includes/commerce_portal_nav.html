@@ -1,0 +1,28 @@
+{% set sections = [
+    ('portal', '/portal', 'Portal home'),
+    ('order-upload', '/commerce-order-upload', 'Upload orders'),
+    ('submissions', '/commerce-submissions', 'My uploads'),
+    ('account', '/commerce-account', 'Orders & account'),
+    ('finance', '/commerce-finance', 'My finances'),
+    ('claims', '/commerce-claims', 'Returns & claims')
+] %}
+{% macro tabs(current) %}
+<link rel="stylesheet" href="/assets/commerce_studio_360/css/portal_nav.css?v=1">
+<nav class="c360-tabs" aria-label="Customer portal">
+  {% for key, href, label in sections %}
+  <a href="{{ href }}"{% if current == key %} aria-current="page"{% endif %}>{{ label|e }}</a>
+  {% endfor %}
+</nav>
+{% endmacro %}
+{% macro pager(current) %}
+<nav class="c360-pager" aria-label="More customer pages">
+  {% for key, href, label in sections %}
+  {% if key == current %}
+  {% set index = loop.index0 %}
+  {% if index > 1 %}<a href="{{ sections[index-1][1] }}" rel="prev">← {{ sections[index-1][2]|e }}</a>{% endif %}
+  {% if index > 0 %}<a href="/portal">Portal home</a>{% endif %}
+  {% if index + 1 < sections|length %}<a href="{{ sections[index+1][1] }}" rel="next">{{ sections[index+1][2]|e }} →</a>{% endif %}
+  {% endif %}
+  {% endfor %}
+</nav>
+{% endmacro %}

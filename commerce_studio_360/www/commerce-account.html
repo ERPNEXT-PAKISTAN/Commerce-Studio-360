@@ -1,6 +1,9 @@
 {% extends "templates/web.html" %}
 {% set full_width = true %}
 {% block page_content %}
+{% import "templates/includes/commerce_portal_nav.html" as portal_nav %}
+{% set show_navigation = not guest and account %}
+{% if show_navigation %}{{ portal_nav.tabs('account') }}{% endif %}
 <link rel="stylesheet" href="/assets/commerce_studio_360/css/portal_width.css?v=1">
 {% if guest %}
 <h1>My commerce account</h1><a href="/login?redirect-to=/commerce-account">Sign in to see your orders</a>
@@ -33,7 +36,7 @@
 </style>
 <div class="ca">
 <header><div>RESELLER ACCOUNT<h1>{{ account.customer|e }}</h1></div>
-<a href="/portal">Portal home</a><a href="/commerce-finance">My finances</a><a href="/commerce-order-upload">Upload orders</a><a href="/commerce-submissions">My uploads &amp; status</a><a href="/commerce-claims">Returns &amp; claims</a></header>
+</header>
 <div class="metrics">
 <div>Imported orders<strong>{{ account.orders|length }}</strong></div>
 <div>Under review<strong>{{ account.pending }}</strong></div>
@@ -104,4 +107,5 @@
 })();
 </script>
 {% endif %}
+{% if show_navigation %}{{ portal_nav.pager('account') }}{% endif %}
 {% endblock %}

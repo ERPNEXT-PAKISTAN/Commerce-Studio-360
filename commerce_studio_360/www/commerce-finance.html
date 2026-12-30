@@ -1,6 +1,9 @@
 {% extends "templates/web.html" %}
 {% set full_width = true %}
 {% block page_content %}
+{% import "templates/includes/commerce_portal_nav.html" as portal_nav %}
+{% set show_navigation = not guest and customer %}
+{% if show_navigation %}{{ portal_nav.tabs('finance') }}{% endif %}
 <link rel="stylesheet" href="/assets/commerce_studio_360/css/portal_width.css?v=1">
 {% if guest %}<a href="/login?redirect-to=/commerce-finance">Sign in to view finances</a>
 {% elif not customer %}<p>Ask your administrator to link this login to one customer.</p>
@@ -18,7 +21,7 @@
 .cf tr:nth-child(even){background:#f7f9fc}.cf td a{color:#12665b;text-decoration:underline}
 </style>
 <div class="cf">
-<header><div>MY FINANCES<h1>{{ customer|e }}</h1></div><a href="/portal">Portal home</a><a href="/commerce-account#invoices">All invoices</a><a href="/commerce-order-upload">Upload orders</a></header>
+<header><div>MY FINANCES<h1>{{ customer|e }}</h1></div><a href="/commerce-account#invoices">All invoices</a></header>
 <h2>Open invoices and credits · {{ as_of }}</h2>
 <p>Current balances across all dates. Overdue amounts are included in outstanding. Credits are shown separately.</p>
 {% for g in balances %}
@@ -38,4 +41,5 @@
 </tbody></table></div>{% else %}<p>No payments in this period.</p>{% endif %}
 </div>
 {% endif %}
+{% if show_navigation %}{{ portal_nav.pager('finance') }}{% endif %}
 {% endblock %}
