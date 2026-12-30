@@ -18,7 +18,7 @@
 .cf tr:nth-child(even){background:#f7f9fc}.cf td a{color:#12665b;text-decoration:underline}
 </style>
 <div class="cf">
-<header><div>MY FINANCES<h1>{{ customer|e }}</h1></div><a href="/commerce-account#invoices">All invoices</a><a href="/commerce-order-upload">Upload orders</a></header>
+<header><div>MY FINANCES<h1>{{ customer|e }}</h1></div><a href="/portal">Portal home</a><a href="/commerce-account#invoices">All invoices</a><a href="/commerce-order-upload">Upload orders</a></header>
 <h2>Open invoices and credits · {{ as_of }}</h2>
 <p>Current balances across all dates. Overdue amounts are included in outstanding. Credits are shown separately.</p>
 {% for g in balances %}

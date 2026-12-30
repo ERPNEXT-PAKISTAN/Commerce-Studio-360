@@ -1,0 +1,53 @@
+{% extends "templates/web.html" %}
+{% block footer %}{% endblock %}
+{% set full_width = true %}
+{% block page_content %}
+<style>
+.c-home{width:96%;max-width:1640px;margin:24px auto 48px;color:#28243a;overflow-wrap:anywhere}
+.c-home .welcome,.c-home .heading{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:16px}
+.c-home .welcome{background:linear-gradient(110deg,#34243f,#70476f);padding:clamp(18px,3vw,40px);color:#fff;border-radius:18px}
+.c-home .welcome small{font-weight:700;color:#a6efdf;letter-spacing:2px}
+.c-home h1{color:white;margin:6px 0;font-size:clamp(25px,3vw,36px)}
+.c-home a{color:#08665e;font-weight:600}
+.c-home .upload{background:#b8f3df;color:#15483f;border-radius:12px;padding:14px 22px}
+.c-home nav{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px;margin:20px 0}
+.c-home nav a,.c-home .recent{border:1px solid #dedee8;border-radius:14px;padding:20px;background:white}
+.c-home nav a{font-size:17px;box-shadow:0 4px 15px #34243f08}
+.c-home nav a:hover,.c-home nav a:focus-visible{border-color:#08776f;background:#f1faf8}
+.c-home nav span{float:right;color:#08776f}
+.c-home nav small{display:block;font-size:14px;font-weight:400;color:#57566a;margin-top:6px}
+.c-home h2{font-size:20px;margin:0}
+.c-home .heading{margin-bottom:14px}
+.c-home .entry{display:grid;grid-template-columns:1fr 1.6fr 1.5fr 1fr;gap:10px;border-top:1px solid #e6e6ee;padding:12px 0;align-items:center;font-size:14px}
+.c-home .entry span{font-weight:400;color:#514c60}
+.c-home .entry strong{background:#e1f5ef;color:#145c54;border-radius:8px;padding:5px 10px;justify-self:start}
+.c-home .standard{display:inline-block;margin-top:20px}
+@media(max-width:900px){.c-home nav,.c-home .entry{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:540px){.c-home nav{grid-template-columns:1fr;gap:9px}.c-home nav a,.c-home .recent{padding:14px}.c-home .upload{width:100%;text-align:center}}
+</style>
+<div class="c-home">
+<div class="welcome"><div><small>CUSTOMER PORTAL</small><h1>{{ customer|e }}</h1>Upload a PDF, Excel file, CSV or image to submit your orders.</div>
+<a class="upload" href="/commerce-order-upload">Upload orders →</a></div>
+<nav aria-label="Customer services">
+{% for route, label, description in [
+('/commerce-submissions','My uploads','Check receipts, review decisions and duplicate files.'),
+('/commerce-account#orders','Track orders','Find orders by reference, batch or tracking number.'),
+('/commerce-order-upload#c360-orders','Order attachments','View and download PDF pages for recent orders.'),
+('/commerce-account#sales','My account','Open sales orders, deliveries and invoice PDFs.'),
+('/commerce-finance','My finances','Check balances, payments and statements.'),
+('/commerce-claims','Returns and claims','Request a return or check a claim.')] %}
+<a href="{{ route }}"><span aria-hidden="true">→</span>{{ label }}<small>{{ description }}</small></a>
+{% endfor %}
+</nav>
+<section class="recent">
+<div class="heading"><h2>Recent orders</h2><a href="/commerce-account#orders">View all orders →</a></div>
+{% for row in recent %}
+<a class="entry" href="/commerce-account?order={{ row.name|urlencode }}#orders">
+{{ row.name|e }}<span>{{ (row.external_order_id or 'No external reference')|e }}</span>
+<span>{{ ('Tracking ' ~ row.tracking_number if row.tracking_number else 'Awaiting tracking')|e }}</span>
+<strong>{{ (row.shipment_status or row.status or 'Pending')|e }}</strong></a>
+{% else %}Your orders will appear here after processing. <a href="/commerce-submissions">Check uploaded files</a>.{% endfor %}
+</section>
+<a class="standard" href="/portal?standard=1">Other ERPNext services →</a>
+</div>
+{% endblock %}

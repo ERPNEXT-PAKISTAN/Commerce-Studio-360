@@ -307,3 +307,6 @@ scheduler_events = {
     "hourly": ["commerce_studio_360.shipments.hourly", "commerce_studio_360.sync.hourly"],
     "daily": ["commerce_studio_360.alerts.daily"],
 }
+
+# Preserve Frappe portal lists and the default landing page for non-customers.
+page_renderer = ["commerce_studio_360.portal_home.CustomerHome"]

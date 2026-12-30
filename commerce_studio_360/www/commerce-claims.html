@@ -11,7 +11,7 @@
 {% if guest %}<a href="/login?redirect-to=/commerce-claims">Sign in to view your orders</a>
 {% elif not customer %}<p>Please use a login linked to your customer account.</p>
 {% else %}
-<p>{{ customer | e }} · <a href="/commerce-account">My account</a> · <a href="/commerce-order-upload">Upload orders</a></p>
+<p>{{ customer | e }} · <a href="/portal">Portal home</a> · <a href="/commerce-account">My account</a> · <a href="/commerce-order-upload">Upload orders</a></p>
 <p>Choose one item per request. For a replacement, enter the quantity you need replaced.</p>
 <form id="new-claim">
 <label>Order<select required name="order" class="form-control"></select></label>

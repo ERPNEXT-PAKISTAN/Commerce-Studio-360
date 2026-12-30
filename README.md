@@ -185,6 +185,8 @@ Expect `checks_passed` to be true, an empty findings list and two passing tests.
 
 ## First use
 
+Link the reseller login under **Customer → Portal Users** on one enabled Customer. After sign-in, open `/portal` and choose **Upload orders**. The customer can also track orders, view attachments and access statements here. **Other ERPNext services** opens the standard portal.
+
 Open **Commerce Studio 360 → Commerce Import Center** at `/desk/commerce-import-center`. Select the reseller Customer, Company and Warehouse. Upload a non-confidential sample, compare the extracted quantities and item mappings, then review before approving a draft. Keep external connections and scheduled emails disabled until authorized.
 
 - [User guide](docs/USER_GUIDE.md)
