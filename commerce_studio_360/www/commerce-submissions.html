@@ -4,7 +4,7 @@
 {% if guest %}
 <a href="/login?redirect-to=/commerce-submissions{% if staff %}%3Fstaff%3D1{% endif %}">Sign in to view submissions</a>
 {% else %}
-<link rel="stylesheet" href="/assets/commerce_studio_360/css/customer_upload.css?v=4">
+<link rel="stylesheet" href="/assets/commerce_studio_360/css/customer_upload.css?v=5">
 <style>
 #receipts .metrics{display:grid;grid-template-columns:repeat(auto-fit,minmax(125px,1fr));gap:10px;margin:16px 0}
 #receipts .metrics button{background:#f5f2f7;color:#563450;text-align:left;border:1px solid #e8deec}
@@ -30,6 +30,6 @@
 <div id="results"></div>
 <dialog id="source-modal"><div class="rowbar"><b class="grow"></b><button class="light">Close</button></div><div class="viewer"></div></dialog>
 </div></div>
-<script src="/assets/commerce_studio_360/js/submissions.js"></script>
+<script src="/assets/commerce_studio_360/js/submissions.js?v=2"></script>
 {% endif %}
 {% endblock %}

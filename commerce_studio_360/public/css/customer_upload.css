@@ -33,7 +33,7 @@
 #c360-portal .item .details{margin:6px 0}
 #c360-portal .order label{display:block;font-size:12px;font-weight:600;margin:0;color:#504463}
 #c360-portal .order input{display:block;width:100%;padding:8px;border-radius:7px;border:1px solid #d9d8e4;background:white;color:#28243a;font-size:14px;margin-top:4px}
-#c360-portal .scroll{overflow:auto;max-height:460px}
+#c360-portal .scroll{overflow:auto;max-height:88vh;max-height:max(460px,88dvh)}
 #c360-portal table{width:100%;white-space:nowrap;border-collapse:collapse;font-size:13px}
 #c360-portal th,#c360-portal td{padding:10px;border-bottom:1px solid #e8e5eb;text-align:left}
 #c360-portal th{color:white;background:#513554;position:sticky;top:0}
@@ -44,7 +44,7 @@
 @media(max-width:960px){#c360-portal .split{grid-template-columns:1fr}#c360-portal .source{position:static}#c360-portal .panel{padding:12px}#c360-portal .viewer iframe,#c360-portal .viewer img{height:43vh}}
 
 /* Keep spreadsheet previews independent of the order history layout. */
-#c360-orders{container-type:inline-size;max-height:70vh}
+#c360-orders{container-type:inline-size}
 #c360-orders table{table-layout:fixed;white-space:normal}
 #c360-orders :is(th,td){padding:10px 7px;overflow-wrap:anywhere;vertical-align:middle}
 #c360-orders th{z-index:1}
@@ -71,4 +71,10 @@
  #c360-portal .hero a{font-size:13px;padding:8px}
  #c360-portal .drop{padding:12px}
  #c360-portal .grow{min-width:0;flex-basis:100%}
+}
+
+/* Increase tabular previews without changing the PDF and image viewers. */
+#c360-portal .source .viewer:has(table){max-height:82vh;max-height:82dvh}
+#c360-portal #source-modal .viewer:has(table){
+ height:auto;max-height:84vh;max-height:min(84dvh,calc(94dvh - 100px))
 }

@@ -33,7 +33,10 @@
      url=URL.createObjectURL(data);
      box.innerHTML='<a href="'+url+'" download="'+esc(r.file)+'">Download PDF ↓</a><iframe title="Private attachment" src="'+url+'"></iframe>';
    }else{
-     box.innerHTML=(data.limited?'First 100 rows and 40 columns':'')+'<table>'+[data.columns,...data.rows].map(row=>'<tr>'+row.map(c=>'<td>'+esc(c)+'</td>').join('')+'</tr>').join('')+'</table>';
+     const headings=data.columns.map(c=>'<th scope="col">'+esc(c)+'</th>').join('');
+     const body=data.rows.map(row=>'<tr>'+row.map(c=>'<td>'+esc(c)+'</td>').join('')+'</tr>').join('');
+     box.innerHTML=(data.limited?'First 100 rows and 40 columns':'')+
+       '<table><thead><tr>'+headings+'</tr></thead><tbody>'+body+'</tbody></table>';
    }
    modal.showModal();
  }
