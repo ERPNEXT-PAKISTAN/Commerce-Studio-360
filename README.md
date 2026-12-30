@@ -4,6 +4,43 @@ Bring marketplace orders into **ERPNext v16** from a reseller upload, a spreadsh
 
 ![Marketplace intake paths and order review](docs/intake.svg)
 
+## Update an existing client server
+
+If Commerce Studio 360 is already installed, use **update**. Skip the fresh installation steps. Replace `site1.local` with the actual site directory name. Run as the bench owner during an approved maintenance window. Check the [system requirements](#client-server-requirements) first.
+
+```bash
+cd ~/frappe-bench
+bench --site site1.local list-apps
+git -C apps/commerce_studio_360 status --short --branch
+git -C apps/commerce_studio_360 rev-parse HEAD
+```
+
+Confirm the app is listed, the checkout is clean and the branch is main. Save the current revision for rollback. Stop if any command fails. Refresh the separate deployment helper, then review the preflight output before proceeding.
+
+```bash
+if [ -d ~/commerce-deploy/.git ]; then
+  git -C ~/commerce-deploy pull --ff-only origin main
+else
+  git clone --depth 1 --branch main https://github.com/ERPNEXT-PAKISTAN/Commerce-Studio-360.git ~/commerce-deploy
+fi
+./env/bin/python ~/commerce-deploy/scripts/deploy.py check site1.local
+```
+
+The update takes a private backup, fast-forwards the app, refreshes dependencies, migrates the site, builds assets and clears its cache. Keep the backup path and encryption key safe. Shared app code affects every site on this bench.
+
+```bash
+./env/bin/python ~/commerce-deploy/scripts/deploy.py update site1.local
+```
+
+After the approved web and worker reload, run these checks.
+
+```bash
+./env/bin/python ~/commerce-deploy/scripts/deploy.py verify site1.local
+bench doctor
+```
+
+Sign in as a linked customer and hard-refresh `/commerce-order-upload`. Check recent orders on desktop and mobile. Select an order number to filter My account. A confirmed Sales Order opens its customer PDF. Attachments are available only for eligible private uploads owned by the signed-in user. See the [deployment checklist](docs/DEPLOYMENT.md) for acceptance and rollback.
+
 ## Choose an import method
 
 | Source | How to import |

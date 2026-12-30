@@ -1,6 +1,7 @@
 {% extends "templates/web.html" %}
+{% set full_width = true %}
 {% block page_content %}
-<link rel="stylesheet" href="/assets/commerce_studio_360/css/customer_upload.css">
+<link rel="stylesheet" href="/assets/commerce_studio_360/css/customer_upload.css?v=3">
 <div id="c360-portal">
 {% if not is_logged_in %}
 <h2>Submit orders</h2><a href="/login?redirect-to=/commerce-order-upload">Sign in to upload orders</a>
@@ -29,7 +30,7 @@
 <dialog id="source-modal"><div class="rowbar"><strong class="grow"></strong><button class="light">Close</button></div><div class="viewer"></div></dialog>
 <script src="/assets/commerce_studio_360/js/pdf_transfer.js"></script>
 <script src="/assets/commerce_studio_360/js/parcel_links.js?v=2"></script>
-<script src="/assets/commerce_studio_360/js/customer_upload.js?v=parcel1"></script>
+<script src="/assets/commerce_studio_360/js/customer_upload.js?v=3"></script>
 {% endif %}
 </div>
 {% endblock %}

@@ -92,6 +92,9 @@
    section.querySelectorAll('tbody tr').forEach(tr=>tr.hidden=!tr.textContent.toLowerCase().includes(input.value.trim().toLowerCase()));
    section.querySelector('p').hidden=!!section.querySelector('tbody tr:not([hidden])');
  });
+ const order=new URLSearchParams(location.search).get('order');
+ const search=root.querySelector('#orders input[type=search]');
+ if(order && search && key==='orders'){search.value=order;search.oninput();}
  const [start,end]=root.querySelectorAll('input[type=date]');
  start.onchange=()=>end.min=start.value;
  start.onchange();

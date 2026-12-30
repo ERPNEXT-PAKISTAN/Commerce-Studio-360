@@ -216,9 +216,30 @@
    const target=$('#c360-orders');
    try{
      const rows=await api('source_history.history');
-     target.innerHTML=rows.length?table(['Order','Reference','Marketplace','Status','Tracking','Courier status','Last update','Sales Order','Attachment'],rows.map(r=>[r.name,r.external_order_id,r.marketplace,r.status,r.tracking_number,r.shipment_status||'Pending',r.shipment_updated||'—',r.sales_order||'Pending','—'])):'No orders yet.';
+     const headers=['Order','Reference','Marketplace','Status','Tracking','Courier status','Last update','Sales Order','Attachment'];
+     const values=rows.map(r=>[r.name,r.external_order_id||'—',r.marketplace||'—',r.status||'—',
+       r.tracking_number||'—',r.shipment_status||'Pending',String(r.shipment_updated||r.creation||'—').split('.')[0],
+       r.sales_order||'Pending','Not available']);
+     target.innerHTML=rows.length?table(headers,values):'No orders yet.';
      target.querySelectorAll('tbody tr').forEach((tr,i)=>{
-       const r=rows[i];CommerceParcel.mount(tr.cells[4],r.carrier,r.tracking_number);if(!r.attachment)return;
+       const r=rows[i], cells=tr.cells;
+       Array.from(cells).forEach((cell,j)=>cell.dataset.label=headers[j]);
+       function link(cell,href,title){
+         const a=document.createElement('a');
+         a.href=href;a.title=title;a.textContent=cell.textContent;
+         cell.replaceChildren(a);
+       }
+       link(cells[0],'/commerce-account?order='+encodeURIComponent(r.name)+'#orders','Find this order in My account');
+       if(r.sales_order)link(cells[7],'/api/method/commerce_studio_360.customer_pdf.download?kind=order&name='+encodeURIComponent(r.sales_order),'Download Sales Order PDF');
+       if(r.carrier){
+         const courier=document.createElement('small');
+         courier.textContent=r.carrier;cells[5].prepend(courier);
+       }
+       if(!r.shipment_updated && r.creation){
+         const label=document.createElement('small');label.textContent='Created';cells[6].prepend(label);
+       }
+       CommerceParcel.mount(cells[4],r.carrier,r.tracking_number);
+       if(!r.attachment)return;
        const e={order:r.name,file:{name:r.attachment,size:r.bytes}};
        const b=document.createElement('button');b.className='light';b.textContent='View · '+r.attachment;b.onclick=()=>view(e);tr.lastChild.replaceChildren(b);
      });
