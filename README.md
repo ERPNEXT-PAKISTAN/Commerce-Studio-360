@@ -148,16 +148,25 @@ bench --site site1.local install-app commerce_studio_360
 
 ### 3B. Update an existing installation
 
-Use this only for an unmodified checkout of this repository on main. Check the branch and remote first. Preserve local edits and resolve any divergent history before updating. The fast-forward command does not merge divergent branches.
+Bench may name the app remote `upstream` or `origin`. The commands below use the repository URL directly and leave your remotes unchanged. Run after the site backup in step 2. Stop if any check fails. Preserve local edits and resolve divergent history before retrying.
 
 ```bash
-git -C apps/commerce_studio_360 status --short --branch
-git -C apps/commerce_studio_360 remote get-url origin
-git -C apps/commerce_studio_360 rev-parse HEAD
-git -C apps/commerce_studio_360 pull --ff-only origin main
-./env/bin/python -m pip install -e ./apps/commerce_studio_360
-yarn --cwd apps/commerce_studio_360 install --frozen-lockfile
+(
+  set -e
+  app=apps/commerce_studio_360
+  git -C "$app" status --short --branch
+  test "$(git -C "$app" branch --show-current)" = main
+  test -z "$(git -C "$app" status --porcelain)"
+  git -C "$app" fetch https://github.com/ERPNEXT-PAKISTAN/Commerce-Studio-360.git main
+  git -C "$app" merge --ff-only FETCH_HEAD
+  test "$(git -C "$app" rev-parse HEAD)" = "$(git -C "$app" rev-parse FETCH_HEAD)"
+  git -C "$app" log -1 --oneline
+  ./env/bin/python -m pip install -e "./$app"
+  yarn --cwd "$app" install --frozen-lockfile
+)
 ```
+
+Continue to step 4 only after success. Check the commit printed above against GitHub main. The version in `bench list-apps` can stay the same across releases. If you previously saw `No such remote 'origin'`, repeat this section before migrating or building again.
 
 ### 4. Finish both installation and update
 
