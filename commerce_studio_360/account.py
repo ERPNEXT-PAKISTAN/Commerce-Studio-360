@@ -106,7 +106,7 @@ def account_data(start=None, end=None):
 	orders = listed(
 		"Commerce Order",
 		{"customer": customer},
-		"name external_order_id marketplace sales_order carrier tracking_number shipment_status shipment_updated handed_over_on packed_on order_date creation status",
+		"name import_batch external_order_id marketplace sales_order carrier tracking_number shipment_status shipment_updated handed_over_on packed_on order_date creation status",
 		"creation desc",
 	)
 	confirmed = {s.name: s for s in sales}

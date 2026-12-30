@@ -1,29 +1,80 @@
-"""Reopen only private uploads owned by this login and linked to its customer."""
+"""Customer-scoped order pages and uploader-owned spreadsheets."""
+
+import io
+from hashlib import sha256
+from pathlib import Path
 
 import frappe
+from pypdf import PdfReader, PdfWriter
 
-from commerce_studio_360.api import _file, _portal_customer
+from commerce_studio_360.api import _file, _portal_customer, _setting
 from commerce_studio_360.attachments import sheet
 
 
-def source(order, customer):
-	batch = frappe.db.get_value("Commerce Order", dict(name=order, customer=customer), "import_batch")
-	if batch:
-		url = frappe.db.get_value("Commerce Import Batch", dict(name=batch, customer=customer), "source_file")
-		if url:
-			doc, path, kind = _file(url, owner=frappe.session.user, require_import_permission=False)
-			if frappe.db.exists(
-				"File",
-				dict(
-					file_url=url,
-					owner=frappe.session.user,
-					is_private=1,
-					attached_to_doctype="Commerce Import Batch",
-					attached_to_name=batch,
-				),
-			):
-				return doc, path, kind
-	frappe.throw("Source unavailable", frappe.PermissionError)
+def _pages(value):
+	parts = (value or "").split(",")
+	if not all(
+		n.strip().isascii() and n.strip().isdigit() and len(n.strip()) <= 6 and int(n) > 0 for n in parts
+	):
+		return []
+	return list(dict.fromkeys(map(int, parts)))
+
+
+def _attachments(orders, customer):
+	ids = list({o.import_batch for o in orders if o.import_batch})
+	if not ids:
+		return {}
+	batches = {
+		b.name: b
+		for b in frappe.get_all(
+			"Commerce Import Batch",
+			filters={"name": ["in", ids], "customer": customer},
+			fields=["name", "source_file", "file_sha256"],
+		)
+	}
+	files = frappe.get_all(
+		"File",
+		filters={
+			"is_private": 1,
+			"attached_to_doctype": "Commerce Import Batch",
+			"attached_to_name": ["in", ids],
+		},
+		fields=["name", "attached_to_name", "file_url", "file_name", "file_size", "owner"],
+	)
+	result = {}
+	for f in files:
+		b = batches.get(f.attached_to_name)
+		if not b or b.source_file != f.file_url or not (f.file_url or "").startswith("/private/files/"):
+			continue
+		ext = Path(f.file_name or "").suffix.lower()
+		if ext != Path(f.file_url).suffix.lower():
+			continue
+		for o in orders:
+			if o.import_batch != b.name:
+				continue
+			if ext == ".pdf":
+				if not b.file_sha256 or not _pages(o.source_pages):
+					continue
+				if o.source_file != f.file_url:
+					continue
+			elif ext not in (".csv", ".xlsx") or f.owner != frappe.session.user:
+				continue
+			result[o.name] = (f, b)
+	return result
+
+
+def _order_pdf(content, digest, page_numbers):
+	if not page_numbers or sha256(content).hexdigest() != digest:
+		frappe.throw("Source unavailable", frappe.PermissionError)
+	reader = PdfReader(io.BytesIO(content))
+	if min(page_numbers) < 1 or max(page_numbers) > len(reader.pages):
+		frappe.throw("Source unavailable", frappe.PermissionError)
+	writer = PdfWriter()
+	for n in page_numbers:
+		writer.add_page(reader.pages[n - 1], excluded_keys=["/Annots", "/AA", "/B", "/AF"])
+	output = io.BytesIO()
+	writer.write(output)
+	return output.getvalue()
 
 
 @frappe.whitelist()
@@ -41,8 +92,10 @@ def history():
 			"import_batch",
 			"tracking_number",
 			"carrier",
-			"shipment_status", "shipment_updated",
+			"shipment_status",
+			"shipment_updated",
 			"source_pages",
+			"source_file",
 			"sales_order",
 		],
 		order_by="creation desc",
@@ -63,42 +116,41 @@ def history():
 	for o in orders:
 		if o.sales_order not in confirmed:
 			o.sales_order = None
-	ids = list({o.import_batch for o in orders if o.import_batch})
-	if ids:
-		batches = {
-			b.name: b.source_file
-			for b in frappe.get_all(
-				"Commerce Import Batch",
-				filters={"name": ["in", ids], "customer": customer},
-				fields=["name", "source_file"],
-			)
-		}
-		for f in frappe.get_all(
-			"File",
-			filters=dict(
-				owner=frappe.session.user,
-				is_private=1,
-				attached_to_doctype="Commerce Import Batch",
-				attached_to_name=["in", ids],
-			),
-			fields=["attached_to_name", "file_url", "file_name", "file_size"],
-		):
-			if batches.get(f.attached_to_name) != f.file_url:
-				continue
-			for o in orders:
-				if o.import_batch == f.attached_to_name:
-					o.attachment = f.file_name
-					o.bytes = f.file_size
+	attachments = _attachments(orders, customer)
+	for o in orders:
+		o.pop("source_file", None)
+		if o.name in attachments:
+			f, _ = attachments[o.name]
+			o.attachment = f.file_name
+			o.bytes = f.file_size
 	return orders
 
 
 @frappe.whitelist()
 def view(order: str):
-	doc, path, kind = source(order, _portal_customer())
-	if kind in ("CSV", "XLSX"):
+	customer = _portal_customer()
+	row = frappe.db.get_value(
+		"Commerce Order",
+		{"name": order, "customer": customer},
+		["name", "import_batch", "source_pages", "source_file"],
+		as_dict=True,
+	)
+	match = _attachments([row], customer).get(order) if row else None
+	if not match:
+		frappe.throw("Source unavailable", frappe.PermissionError)
+	f, batch = match
+	if not f.file_name.lower().endswith(".pdf"):
+		_, path, _ = _file(f.file_url, owner=frappe.session.user, require_import_permission=False)
 		return sheet(path)
-	if kind != "PDF":
-		frappe.throw("Unsupported format")
+	path = Path(frappe.get_doc("File", f.name).get_full_path()).resolve()
+	root = Path(frappe.get_site_path("private", "files")).resolve()
+	if (
+		not path.is_relative_to(root)
+		or not path.is_file()
+		or path.stat().st_size > _setting("max_file_mb", 25) * 1024 * 1024
+	):
+		frappe.throw("Source unavailable", frappe.PermissionError)
+	content = _order_pdf(path.read_bytes(), batch.file_sha256, _pages(row.source_pages))
 	frappe.local.response.update(
-		type="download", filename=doc.file_name, filecontent=path.read_bytes(), content_type="application/pdf"
+		type="download", filename=order + ".pdf", filecontent=content, content_type="application/pdf"
 	)

@@ -1,9 +1,10 @@
 {% extends "templates/web.html" %}
+{% set full_width = true %}
 {% block page_content %}
 {% if guest %}
 <a href="/login?redirect-to=/commerce-submissions{% if staff %}%3Fstaff%3D1{% endif %}">Sign in to view submissions</a>
 {% else %}
-<link rel="stylesheet" href="/assets/commerce_studio_360/css/customer_upload.css">
+<link rel="stylesheet" href="/assets/commerce_studio_360/css/customer_upload.css?v=4">
 <style>
 #receipts .metrics{display:grid;grid-template-columns:repeat(auto-fit,minmax(125px,1fr));gap:10px;margin:16px 0}
 #receipts .metrics button{background:#f5f2f7;color:#563450;text-align:left;border:1px solid #e8deec}

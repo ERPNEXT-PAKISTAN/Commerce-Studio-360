@@ -50,7 +50,7 @@
  }
  async function view(e){
    const seq=++viewSeq;
-   modal.querySelector('strong').textContent=e.file.name+' · '+size(e.file.size);
+   modal.querySelector('strong').textContent=e.title||e.file.name+' · '+size(e.file.size);
    const box=modal.querySelector('.viewer');box.textContent='Loading attachment…';modal.showModal();
    try{const html=await source(e);if(seq===viewSeq)box.innerHTML=html}
    catch{if(seq===viewSeq)box.textContent='Attachment unavailable. Check the format and your login.'}
@@ -216,8 +216,8 @@
    const target=$('#c360-orders');
    try{
      const rows=await api('source_history.history');
-     const headers=['Order','Reference','Marketplace','Status','Tracking','Courier status','Last update','Sales Order','Attachment'];
-     const values=rows.map(r=>[r.name,r.external_order_id||'—',r.marketplace||'—',r.status||'—',
+     const headers=['Order','Batch','Reference','Marketplace','Status','Tracking','Courier status','Last update','Sales Order','Attachment'];
+     const values=rows.map(r=>[r.name,r.import_batch||"—",r.external_order_id||'—',r.marketplace||'—',r.status||'—',
        r.tracking_number||'—',r.shipment_status||'Pending',String(r.shipment_updated||r.creation||'—').split('.')[0],
        r.sales_order||'Pending','Not available']);
      target.innerHTML=rows.length?table(headers,values):'No orders yet.';
@@ -230,18 +230,24 @@
          cell.replaceChildren(a);
        }
        link(cells[0],'/commerce-account?order='+encodeURIComponent(r.name)+'#orders','Find this order in My account');
-       if(r.sales_order)link(cells[7],'/api/method/commerce_studio_360.customer_pdf.download?kind=order&name='+encodeURIComponent(r.sales_order),'Download Sales Order PDF');
+       if(r.import_batch)link(cells[1],'/commerce-account?batch='+encodeURIComponent(r.import_batch)+'#orders','Show orders in this batch');
+       if(r.sales_order)link(cells[8],'/api/method/commerce_studio_360.customer_pdf.download?kind=order&name='+encodeURIComponent(r.sales_order),'Download Sales Order PDF');
        if(r.carrier){
          const courier=document.createElement('small');
-         courier.textContent=r.carrier;cells[5].prepend(courier);
+         courier.textContent=r.carrier;cells[6].prepend(courier);
        }
        if(!r.shipment_updated && r.creation){
-         const label=document.createElement('small');label.textContent='Created';cells[6].prepend(label);
+         const label=document.createElement('small');label.textContent='Created';cells[7].prepend(label);
        }
-       CommerceParcel.mount(cells[4],r.carrier,r.tracking_number);
+       CommerceParcel.mount(cells[5],r.carrier,r.tracking_number);
        if(!r.attachment)return;
-       const e={order:r.name,file:{name:r.attachment,size:r.bytes}};
-       const b=document.createElement('button');b.className='light';b.textContent='View · '+r.attachment;b.onclick=()=>view(e);tr.lastChild.replaceChildren(b);
+       const pdf=fmt(r.attachment)==='pdf';
+       const e={order:r.name,file:{name:pdf?r.name+'.pdf':r.attachment,size:r.bytes},
+         title:[r.import_batch,r.attachment,pdf?'Pages '+r.source_pages:''].filter(Boolean).join(' · ')};
+       const b=document.createElement('button');b.className='light';b.textContent=pdf?'View PDF':'View file';b.title=e.title;b.onclick=()=>view(e);
+       const label=document.createElement('small');
+       label.textContent=pdf?'Pages '+r.source_pages:r.attachment;
+       tr.lastChild.replaceChildren(b,label);
      });
    }catch{target.textContent='Could not load recent orders.'}
  }

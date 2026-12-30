@@ -22,8 +22,8 @@ def get_context(context):
 			"orders",
 			"Tracking",
 			"",
-			"date name external_order_id marketplace progress confirmed carrier tracking_number shipment_updated",
-			"Date|Order|Your reference|Marketplace|Status|Sales Order|Courier|Tracking number|Last status update",
+			"date name import_batch external_order_id marketplace progress confirmed carrier tracking_number shipment_updated",
+			"Date|Order|Batch|Your reference|Marketplace|Status|Sales Order|Courier|Tracking number|Last status update",
 		),
 		(
 			"sales",

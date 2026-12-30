@@ -1,5 +1,7 @@
 {% extends "templates/web.html" %}
+{% set full_width = true %}
 {% block page_content %}
+<link rel="stylesheet" href="/assets/commerce_studio_360/css/portal_width.css?v=1">
 {% if guest %}
 <h1>My commerce account</h1><a href="/login?redirect-to=/commerce-account">Sign in to see your orders</a>
 {% elif not account %}
@@ -92,7 +94,8 @@
    section.querySelectorAll('tbody tr').forEach(tr=>tr.hidden=!tr.textContent.toLowerCase().includes(input.value.trim().toLowerCase()));
    section.querySelector('p').hidden=!!section.querySelector('tbody tr:not([hidden])');
  });
- const order=new URLSearchParams(location.search).get('order');
+ const params=new URLSearchParams(location.search);
+ const order=params.get('order')||params.get('batch');
  const search=root.querySelector('#orders input[type=search]');
  if(order && search && key==='orders'){search.value=order;search.oninput();}
  const [start,end]=root.querySelectorAll('input[type=date]');

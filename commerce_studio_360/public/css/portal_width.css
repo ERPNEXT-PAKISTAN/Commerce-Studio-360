@@ -1,0 +1,11 @@
+.page_content :is(.claims,.ca,.cf){
+ box-sizing:border-box;width:calc(100% - clamp(16px,4vw,80px));max-width:2000px;
+ margin-inline:auto;overflow-wrap:anywhere
+}
+.page_content :is(.claims,.ca,.cf) :is(input,select,textarea,button){min-width:0;max-width:100%}
+.page_content .claims{overflow-x:auto}
+@media(max-width:540px){
+ .page_content :is(.ca,.cf) header{padding:14px;gap:8px}
+ .page_content .claims{padding:4px}
+ .page_content :is(.ca,.cf) header a{font-size:13px}
+}

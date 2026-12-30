@@ -1,7 +1,7 @@
 {% extends "templates/web.html" %}
 {% set full_width = true %}
 {% block page_content %}
-<link rel="stylesheet" href="/assets/commerce_studio_360/css/customer_upload.css?v=3">
+<link rel="stylesheet" href="/assets/commerce_studio_360/css/customer_upload.css?v=4">
 <div id="c360-portal">
 {% if not is_logged_in %}
 <h2>Submit orders</h2><a href="/login?redirect-to=/commerce-order-upload">Sign in to upload orders</a>
@@ -25,12 +25,12 @@
 <section id="submit-panel" class="panel" hidden><h2>3 &nbsp; Submit for review</h2><div class="rowbar"><span class="grow" id="summary"></span><button id="send-selected" disabled>Submit selected files</button></div>
 <small>Only selected files are sent. Your ERP team checks each order before creating a Sales Order.</small></section>
 <section class="panel"><div class="rowbar"><h2 class="grow">Recent orders &amp; attachments</h2><a href="/commerce-account#orders">Track orders →</a></div>
-<p class="muted">Latest 50 orders. Choose Track parcel or copy the number and paste it on the courier website. The courier may ask for your delivery postcode.</p>
+<p class="muted">Latest 50 orders. Select a batch to see its orders. View PDF opens only the pages for that order. Choose Track parcel or copy the number and paste it on the courier website. The courier may ask for your delivery postcode.</p>
 <div id="c360-orders" class="scroll">Loading…</div></section>
 <dialog id="source-modal"><div class="rowbar"><strong class="grow"></strong><button class="light">Close</button></div><div class="viewer"></div></dialog>
 <script src="/assets/commerce_studio_360/js/pdf_transfer.js"></script>
 <script src="/assets/commerce_studio_360/js/parcel_links.js?v=2"></script>
-<script src="/assets/commerce_studio_360/js/customer_upload.js?v=3"></script>
+<script src="/assets/commerce_studio_360/js/customer_upload.js?v=4"></script>
 {% endif %}
 </div>
 {% endblock %}

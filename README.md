@@ -39,7 +39,7 @@ After the approved web and worker reload, run these checks.
 bench doctor
 ```
 
-Sign in as a linked customer and hard-refresh `/commerce-order-upload`. Check recent orders on desktop and mobile. Select an order number to filter My account. A confirmed Sales Order opens its customer PDF. Attachments are available only for eligible private uploads owned by the signed-in user. See the [deployment checklist](docs/DEPLOYMENT.md) for acceptance and rollback.
+Sign in as a linked customer and hard-refresh `/commerce-order-upload`. Check recent orders on desktop and mobile. Select an order number to filter My account. A confirmed Sales Order opens its customer PDF. Select a batch number to see its orders. View PDF shows only the pages recorded for the selected order, including staff uploads linked to that customer. Missing page assignments or changed files block PDF access. Spreadsheet previews require the original uploader login. See the [deployment checklist](docs/DEPLOYMENT.md) for acceptance and rollback.
 
 ## Choose an import method
 

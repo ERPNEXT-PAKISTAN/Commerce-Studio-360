@@ -1,7 +1,9 @@
 {% extends "templates/web.html" %}
+{% set full_width = true %}
 {% block page_content %}
+<link rel="stylesheet" href="/assets/commerce_studio_360/css/portal_width.css?v=1">
 <style>
-.claims{max-width:1020px;margin:32px auto;padding:16px}.claims form{display:grid;grid-template-columns:repeat(auto-fit,minmax(250px,1fr));gap:14px;border:1px solid #ded7df;padding:22px;border-radius:14px;margin-bottom:22px}
+.claims{margin:32px auto;padding:16px}.claims form{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,250px),1fr));gap:14px;border:1px solid #ded7df;padding:22px;border-radius:14px;margin-bottom:22px}
 .claims label{font-weight:600}.claims .wide{grid-column:1/-1}.claims button{background:#006f69;color:white;border:none;padding:12px;border-radius:8px}.claims th{background:#61405e;color:white}.claims table{width:100%}.claims td,.claims th{padding:12px;border-bottom:1px solid #ddd}
 </style>
 <div class="claims">

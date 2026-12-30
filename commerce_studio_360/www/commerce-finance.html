@@ -1,5 +1,7 @@
 {% extends "templates/web.html" %}
+{% set full_width = true %}
 {% block page_content %}
+<link rel="stylesheet" href="/assets/commerce_studio_360/css/portal_width.css?v=1">
 {% if guest %}<a href="/login?redirect-to=/commerce-finance">Sign in to view finances</a>
 {% elif not customer %}<p>Ask your administrator to link this login to one customer.</p>
 {% else %}
