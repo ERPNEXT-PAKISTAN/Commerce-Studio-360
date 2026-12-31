@@ -58,7 +58,7 @@
 <td data-col="Batch / file">{% if o.import_batch %}<a href="?{% if staff %}staff=1&amp;{% endif %}batch={{ o.import_batch|urlencode }}">{{ o.import_batch|e }}</a>{% endif %}<small>{{ (o.filename or '')|e }}</small>{% if o.source_pages %}Pages {{ o.source_pages|e }}{% endif %}</td>
 <td data-col="Order">{% if staff %}<b>{{ (o.customer or '')|e }}</b><a href="/desk/commerce-order/{{ o.name|urlencode }}">{{ o.name|e }}</a>{% else %}<a href="/commerce-account?order={{ o.name|urlencode }}#orders">{{ o.name|e }}</a>{% endif %}<small>{{ (o.external_order_id or '')|e }}</small>{% if o.tracking_number %}Tracking {{ o.tracking_number|e }}{% endif %}<small>{{ o.status|e }} · {{ o.creation.date() }}</small>
 {% if o.status == 'Needs Identity Review' %}
-{% if staff %}<a href="/desk/commerce-order/{{ o.name|urlencode }}">Verify reference →</a>{% else %}<small>Company to verify the order reference.</small>{% endif %}
+{% if staff %}<a href="{% if o.import_batch in review_batches %}/commerce-submissions?staff=1&amp;batch={{ o.import_batch|urlencode }}&amp;order={{ o.name|urlencode }}{% else %}/desk/commerce-order/{{ o.name|urlencode }}{% endif %}">Verify reference →</a>{% else %}<small>Company to verify the order reference.</small>{% endif %}
 {% endif %}</td>
 <td data-col="Uploaded item">{% if line %}{{ (line.product_name or '—')|e }}<small>{{ line.identifiers|e }}</small>{% else %}No items extracted{% endif %}</td>
 <td data-col="ERPNext item">{% if line and line.item_code %}<b>{{ line.item_code|e }}</b>{% if line.erp_name != line.item_code %}{{ line.erp_name|e }}{% endif %}{% else %}<span class="warn">Needs review</span>{% endif %}</td>

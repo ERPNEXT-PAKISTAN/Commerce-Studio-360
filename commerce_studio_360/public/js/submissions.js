@@ -8,10 +8,14 @@
  const badge=s=>'<span class="pill '+color(s)+'">'+esc(s)+'</span>';
  let rows=[],url;
  async function api(method,args={}){
-   const prefix=method==='decide_order'?'submission_review':'submissions';
+   const prefix=['detail','advance','choices'].includes(method)?'submission_review':'submissions';
    const res=await fetch('/api/method/commerce_studio_360.'+prefix+'.'+method,{method:'POST',credentials:'same-origin',
     headers:{'X-Frappe-CSRF-Token':window.frappe?.csrf_token||window.csrf_token||''},body:new URLSearchParams(args)});
-   if(!res.ok)throw Error();
+   if(!res.ok){
+     let message;
+     try{message=JSON.parse(JSON.parse((await res.json())._server_messages).pop()).message}catch{}
+     throw Error(message||'Action unavailable. Refresh and check your permissions.');
+   }
    return res.headers.get('content-type')?.includes('pdf')?res.blob():(await res.json()).message;
  }
  function link(dt,id){
@@ -19,11 +23,11 @@
  }
  function order(o){
    const steps=[['Staged',o.creation],['Identity verified',o.identity_verified_on],['Sales Order prepared',o.sale_date],['Printed',o.printed_on],['Packed',o.packed_on],['Handed to courier',o.handed_over_on]];
-   return '<div class="detail"><b>'+link('commerce-order',o.name)+' · '+esc(o.external_order_id||'Reference pending')+'</b> '+badge(o.status)+
-    '<p>'+esc(o.reason)+'</p>'+steps.filter(s=>s[1]).map(s=>'<div class="event">'+date(s[1])+' · '+s[0]+'</div>').join('')+
-    (o.tracking_number?'<p>Tracking · '+esc(o.tracking_number)+'</p>':'')+
+   return '<div class="orderline"><div><b>'+link('commerce-order',o.name)+' · '+esc(o.external_order_id||'Reference pending')+'</b><small>'+esc(o.tracking_number||'Tracking pending')+'</small></div><div>'+badge(o.status)+
+    '<p>'+esc(o.reason)+'</p></div><div>'+steps.filter(s=>s[1]).map(s=>'<div class="event">'+date(s[1])+' · '+s[0]+'</div>').join('')+
+
     (o.sale_status?'<p>Sales Order · '+(o.sales_order?link('sales-order',o.sales_order):'')+' '+badge(o.sale_status)+'</p>':'')+
-    (o.documents||[]).map(d=>'<div>'+date(d.posting_date)+' · '+link(d.kind.toLowerCase().replace(' ','-'),d.name)+' '+badge(d.status)+'</div>').join('')+'</div>';
+    (o.documents||[]).map(d=>'<div>'+date(d.posting_date)+' · '+link(d.kind.toLowerCase().replace(' ','-'),d.name)+' '+badge(d.status)+'</div>').join('')+'</div><div class="order-action"></div></div>';
  }
  async function view(r){
    const data=await api('attachment',{receipt:r.receipt,staff});
@@ -52,7 +56,7 @@
      if(r.status==='Manual review')return {step:2,next:staff?'Your turn · Inspect the attachment and record your decision.':'Company · Waiting for a decision on your file.'};
      return {step:1,next:'Check the receipt history.'};
    }
-   const pending=orders.filter(o=>!['Reviewed','Ready for Draft','Draft Created'].includes(o.status));
+   const pending=orders.filter(o=>!o.sale_status&&!['Reviewed','Ready for Draft','Draft Created'].includes(o.status));
    const verify=pending.find(o=>o.status==='Needs Identity Review');
    if(pending.length)return {step:3,order:verify||pending[0],next:'Company · '+pending.length+(verify?' awaiting review. Verify order references against the source.':' awaiting item, quantity and price review.')};
    const approval=orders.find(o=>o.status==='Reviewed');
@@ -60,12 +64,100 @@
    const draft=orders.find(o=>o.status==='Ready for Draft');
    if(draft)return {step:5,order:draft,next:'Company · Prepare the approved Sales Order draft.'};
    const outstanding=orders.find(o=>!o.handed_over_on);
-   return {step:6,order:outstanding,next:outstanding?'Company · Check Sales Order and dispatch status.':'Courier handover recorded. Track individual shipments below.'};
+   return {step:outstanding?6:7,order:outstanding,next:outstanding?'Company · Check Sales Order and dispatch status.':'Courier handover recorded. Track individual shipments below.'};
  }
- function journey(state){
-   const labels=['Uploaded','Submit','Process','Verify','Approve','Sales order','Dispatch'];
-   const path=state.step<0?'':'<ol class="journey">'+labels.map((label,i)=>'<li '+(i===state.step?'aria-current="step"':i<state.step?'class="passed"':'')+'>'+(i<state.step?'✓ ':'')+label+'</li>').join('')+'</ol>';
-   return path+'<div class="next-step">'+esc(state.next)+'</div>';
+ function journey({step,next}){
+   if(step<0)return '<div class="next-step">'+esc(next)+' · Closed for processing</div>';
+   const labels=['Upload','Submit','Process','Verify','Approve','Sales order','Dispatch'];
+   const owner=step<2?'Customer action required':step===7?'Customer and company complete':'Customer complete → Company action';
+   return '<section class="track"><div class="rowbar"><strong class="grow">'+owner+'</strong><small>'+
+    (step===7?'Handed over':'Stage '+(step+1)+' of 7')+'</small></div><ol>'+
+    labels.map((label,i)=>'<li '+(i===step?'aria-current="step"':i<step?'class="done"':'')+'><b>'+
+    (i<step?'✓':i+1)+'</b>'+label+'<small>'+(i<step?'Done':i===step?'Current':'Pending')+'</small></li>').join('')+
+    '</ol><div class="next-step">'+esc(next)+'</div></section>';
+ }
+ const panel=document.createElement('dialog');
+ panel.id='review-panel';root.append(panel);
+ function input(k,v,label){
+   const list=['item_code','warehouse','selling_price_list','company'].includes(k);
+   const num=['qty','wholesale_rate'].includes(k);
+   return '<label>'+esc(label)+'<input name="'+k+'" value="'+esc(v)+'" '+(list?'list="suggestions" autocomplete="off"':'')+
+    (num?' type="number" min="0" step="any"':'')+'></label>';
+ }
+ async function review(r,o,edit=false){
+   const ids={receipt:r.receipt,order:o.name};
+   const d=await api('detail',ids);
+   const index=r.orders.indexOf(o), approved=d.status==='Ready for Draft', reviewed=d.status==='Reviewed'&&!edit;
+   const closed=d.sales_order||d.status==='Rejected', editable=!closed&&!approved&&!reviewed;
+   const fields={external_order_id:'External order ID',company:'Company',warehouse:'Warehouse',selling_price_list:'Selling price list',marketplace:'Marketplace',recipient_name:'Recipient',shipping_address:'Shipping address',city:'City',postcode:'Postcode',country:'Country'};
+   panel.innerHTML='<div class="rowbar"><b class="grow">'+esc(r.batch)+' / '+esc(d.name)+' · '+(index+1)+' of '+r.orders.length+
+    '</b><button class="light" id="source">View attachment</button><button id="close">Close</button></div>'+
+    journey(progress({...r,orders:[o],status:d.status==='Rejected'?'Rejected':r.status}))+
+    '<p>'+esc(d.customer)+' · '+badge(d.status)+' · Tracking '+esc(d.tracking_number||'—')+' · Source pages '+esc(d.source_pages||'—')+'</p>'+
+    '<fieldset '+(editable?'':'disabled')+'><div class="fields">'+Object.entries(fields).map(([k,label])=>input(k,d[k],label)).join('')+'</div>'+
+    '<datalist id="suggestions"></datalist>'+
+    d.lines.map(line=>'<div class="line"><div><strong>'+esc(line.product_name||'Source item')+'</strong><small>'+
+     esc([line.variant,line.attributes,line.external_sku,line.seller_sku,line.contribution_sku,line.barcode].filter(Boolean).join(' · '))+'</small></div>'+
+     input('item_code',line.item_code,'ERPNext item')+input('qty',line.qty,'Qty')+input('wholesale_rate',line.wholesale_rate,'Wholesale rate')+'</div>').join('')+
+    (editable?'<label><input type="checkbox" id="verified"> I checked the order ID against the customer order. If missing, request it from the customer before proceeding.</label>':'')+'</fieldset>'+
+    (!closed&&!approved?'<label>Decision reason visible to customer '+(reviewed?'':'(for rejection)')+'<input id="decision" maxlength="500"></label>':'')+
+    '<p role="alert"></p><div class="rowbar" id="moves"></div>';
+   const find=s=>panel.querySelector(s), value=(k,box=panel)=>box.querySelector('[name="'+k+'"]').value.trim();
+   const error=e=>find('[role=alert]').textContent=e.message||'Unable to complete this action. Refresh and try again.';
+   find('#close').onclick=()=>panel.close();
+   find('#source').onclick=()=>view(r).catch(error);
+   let timer;
+   function suggest({target:t}){
+     clearTimeout(timer);
+     if(!t.list)return;
+     t.list.replaceChildren();
+     timer=setTimeout(async()=>{
+       const query=t.value;
+       try{
+         const options=await api('choices',{field:t.name,query,company:value('company')});
+         if(t===document.activeElement&&query===t.value)t.list.replaceChildren(...options.map(x=>new Option(x.item_name||x.name,x.name)));
+       }catch(e){error(e)}
+     },200);
+   }
+   panel.onfocusin=panel.oninput=suggest;
+   function add(label,fn,light=true){
+     const b=document.createElement('button');b.textContent=label;if(light)b.className='light';
+     b.onclick=async()=>{
+       const buttons=panel.querySelectorAll('button');
+       buttons.forEach(x=>x.disabled=true);
+       try{await fn()}catch(e){error(e)}finally{buttons.forEach(x=>x.disabled=false)}
+     };
+     find('#moves').append(b);
+   }
+   async function act(action){
+     const reason=find('#decision')?.value.trim()||'', changes={};
+     if(action==='Verify'){
+       for(const k in fields)changes[k]=value(k);
+       if(!changes.external_order_id||!find('#verified').checked)throw Error('Enter and confirm the original external order ID.');
+       if(!changes.warehouse)throw Error('Select a warehouse for this company.');
+       changes.identity_verified=1;
+       changes.items=Array.from(panel.querySelectorAll('.line'),(box,i)=>({name:d.lines[i].name,item_code:value('item_code',box),qty:Number(value('qty',box)),wholesale_rate:Number(value('wholesale_rate',box))}));
+       if(!changes.items.length||changes.items.some(x=>!x.item_code||!(x.qty>0)||!(x.wholesale_rate>0)))throw Error('Check every ERPNext item, quantity and wholesale rate.');
+     }else{
+       if(action!=='Draft'&&reason.length<4)throw Error('Give a customer-visible reason of at least four characters.');
+       if(!confirm((action==='Draft'?'Create a draft Sales Order for':action)+' '+o.name+'?'))return;
+     }
+     const result=await api('advance',{...ids,modified:d.modified,action,reason,changes:JSON.stringify(changes)});
+     await load();
+     const fresh=rows.find(x=>x.receipt===r.receipt);
+     await review(fresh,fresh.orders.find(x=>x.name===o.name));
+     if(action==='Verify'&&result.status!=='Reviewed')error(Error('Still needs review · '+result.status));
+   }
+   if(!closed){
+     const move=approved?'Draft':reviewed?'Approve':'Verify';
+     add(approved?'Create draft Sales Order':reviewed?'Approve':'Verify and save',()=>act(move),false);
+     if(reviewed)add('Correct details',()=>review(r,o,true));
+     if(!approved)add('Reject order',()=>act('Reject'));
+   }
+   if(index>0)add('← Previous',()=>review(r,r.orders[index-1]));
+   if(index+1<r.orders.length)add('Next order →',()=>review(r,r.orders[index+1]));
+   if(!panel.open)panel.showModal();
+   panel.scrollTop=0;
  }
  function card(r){
    const el=document.createElement('tbody');
@@ -87,9 +179,10 @@
     '<td data-label="Actions"><div class="rowbar buttons"></div></td></tr>'+
     '<tr><td colspan="'+(staff?6:5)+'">'+journey(state)+'<details class="detail"><summary>History and order details · '+esc(r.reason||r.status)+'</summary>'+
     '<small>Uploaded '+date(r.uploaded)+' · Submitted '+(r.submitted?date(r.submitted):'Not submitted')+'</small>'+
-    r.events.map(e=>'<div class="event"><small>'+date(e.time)+'</small><b>'+esc(e.status)+'</b> · '+esc(e.reason)+'</div>').join('')+
+    '<div class="logrow heading"><b>Date and time</b><b>Status</b><b>Activity / decision</b></div>'+
+    r.events.map(e=>'<div class="logrow"><span>'+date(e.time)+'</span><div>'+badge(e.status)+'</div><span>'+esc(e.reason)+'</span></div>').join('')+
     r.duplicates.map(d=>'<div class="event">Duplicate group '+(d.index+1)+' · '+link('commerce-order',d.order)+'</div>').join('')+
-    (count?r.orders.map(order).join(''):'')+'</details></td></tr>';
+    (count?'<div class="orderline heading"><b>Order / tracking</b><b>Status</b><b>Milestones</b><b>'+(staff?'Action':'')+'</b></div>'+r.orders.map(order).join(''):'')+'</details></td></tr>';
    const actions=el.querySelector('.buttons');
    if(r.status==='Duplicate'&&r.batch){
      const original=rows.find(x=>x.batch===r.batch&&x.status!=='Duplicate');
@@ -100,10 +193,8 @@
      }
    }
    if(staff&&state.order){
-     const act=document.createElement('a');
-     act.href='/desk/commerce-order/'+encodeURIComponent(state.order.name);
-     act.textContent=({3:'Verify order',4:'Review approval',5:'Prepare draft',6:'Check dispatch'})[state.step]+' · '+state.order.name;
-     actions.append(act);
+     if(state.step===6)button('Dispatch register',()=>location.href='/desk/commerce-register');
+     else button(({3:'Verify order',4:'Review approval',5:'Prepare draft'})[state.step]+' · '+state.order.name,()=>review(r,state.order));
    }
    if(r.batch&&count){
      const items=document.createElement('a'); items.href=report; items.textContent='View items'; actions.append(items);
@@ -143,24 +234,15 @@
        location.href='/desk/commerce-import-center';
      });
    }
-   if(staff&&count&&['Submitted','Partial'].includes(r.status)){
-     for(const [i,o] of r.orders.entries()){
-       if(o.sale_status||['Ready for Draft','Draft Created','Rejected'].includes(o.status))continue;
-       const area=el.querySelectorAll('details .detail')[i];
-       for(const decision of o.status==='Reviewed'?['Approve','Reject']:['Reject']){
-         const b=document.createElement('button');b.className='light';b.textContent=decision+' '+o.name;
-         b.onclick=async()=>{
-           const reason=prompt(decision+' '+o.name+' · Give a customer-visible reason (4–500 characters)');
-           if(!reason)return;
-           if(reason.trim().length<4||reason.length>500)return alert('Use 4–500 characters.');
-           b.disabled=true;
-           try{await api('decide_order',{receipt:r.receipt,order:o.name,decision,reason});await load()}
-           catch{alert('Decision not saved. Open the order and check review, pricing and stock.')}
-           finally{b.disabled=false}
-         };
-         area.append(b);
-       }
-     }
+   if(staff&&count&&['Submitted','Partial','Approved'].includes(r.status)){
+     el.querySelectorAll('.order-action').forEach((area,i)=>{
+       const o=r.orders[i];
+       if(o.status==='Rejected')return;
+       const b=document.createElement('button');
+       b.textContent=({'Ready for Draft':'Prepare draft',Reviewed:'Review approval','Draft Created':'Details'})[o.status]||'Verify';
+       b.onclick=()=>review(r,o).catch(e=>alert(e.message));
+       area.append(b);
+     });
    }
    return el;
  }
@@ -189,6 +271,12 @@
        b.dataset.status=s;b.onclick=()=>{filter.value=s;render()};$('.metrics').append(b);
      }
      render();
+     if(staff&&params.has('order')){
+       const name=params.get('order');
+       params.delete('order');
+       const r=rows.find(x=>x.batch===params.get('batch')&&x.orders.some(o=>o.name===name));
+       if(r)await review(r,r.orders.find(o=>o.name===name)).catch(e=>alert(e.message));
+     }
    }catch{$('#info').textContent='Could not load submissions. Sign in again or refresh.'}
  }
  root.querySelectorAll('input,select').forEach(e=>e.oninput=render);

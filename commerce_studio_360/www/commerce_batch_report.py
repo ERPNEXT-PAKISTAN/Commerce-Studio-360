@@ -73,6 +73,19 @@ def get_context(context):
 		limit_page_length=0,
 	)
 	batches = list({o.import_batch for o in context.orders if o.import_batch})
+	context.review_batches = []
+	if (
+		batches
+		and context.staff
+		and frappe.has_permission("Commerce Submission", "read")
+		and ({"System Manager", "Sales Manager"} & set(frappe.get_roles()))
+	):
+		context.review_batches = frappe.get_list(
+			"Commerce Submission",
+			filters={"batch": ["in", batches], "status": ["in", ["Accepted", "Submitted", "Partial"]]},
+			pluck="batch",
+			limit_page_length=0,
+		)
 	files = {}
 	if batches:
 		for b in fetch(

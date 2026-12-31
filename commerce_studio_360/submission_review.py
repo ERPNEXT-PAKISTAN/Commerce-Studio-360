@@ -42,3 +42,107 @@ def decide_order(receipt: str, order: str, decision: str, reason: str):
 	return record(
 		d, "Partial" if d.status == "Partial" else "Submitted", f"{order} · {outcome} · {reason.strip()}"
 	)
+
+
+def _review_order(receipt, order, lock=False):
+	d = get(receipt, staff=True, lock=lock)
+	if d.status not in ("Accepted", "Submitted", "Partial") or not d.batch:
+		frappe.throw("This receipt is closed or has not been submitted.", frappe.PermissionError)
+	doc = frappe.get_doc("Commerce Order", order, for_update=lock)
+	doc.check_permission("write")
+	if (
+		doc.customer != d.customer
+		or doc.import_batch != d.batch
+		or not frappe.db.exists(
+			"Commerce Import Batch", {"name": d.batch, "customer": d.customer, "file_sha256": d.digest}
+		)
+	):
+		frappe.throw("Order does not belong to this receipt.", frappe.PermissionError)
+	return d, doc
+
+
+@frappe.whitelist()
+def detail(receipt: str, order: str):
+	_, doc = _review_order(receipt, order)
+	fields = "name company marketplace warehouse selling_price_list customer external_order_id identity_verified recipient_name shipping_address city postcode country tracking_number source_pages status sales_order".split()
+	data = {k: doc.get(k) for k in fields}
+	data["modified"] = str(doc.modified)
+	data["lines"] = [
+		{
+			k: row.get(k)
+			for k in "name product_name external_sku seller_sku variant barcode attributes contribution_sku item_code qty wholesale_rate".split()
+		}
+		for row in doc.items
+	]
+	return data
+
+
+@frappe.whitelist(methods=["POST"])
+def advance(receipt: str, order: str, modified: str, action: str, changes: str = "{}", reason: str = ""):
+	from math import isfinite
+	from commerce_studio_360.api import create_sales_order_draft
+	from commerce_studio_360.order_review import save_review
+
+	d, doc = _review_order(receipt, order, lock=True)
+	if str(doc.modified) != modified or doc.sales_order or doc.status == "Rejected":
+		frappe.throw("This order is closed or changed. Reopen the review.")
+	if action in ("Approve", "Reject"):
+		return decide_order(receipt, order, action, reason)
+	if action == "Draft":
+		if doc.status != "Ready for Draft":
+			frappe.throw("Approve this order before creating a draft.")
+		result = create_sales_order_draft(order, modified)
+		record(
+			d, "Partial" if d.status == "Partial" else "Submitted", f"{order} · Sales Order draft prepared."
+		)
+		return result
+	if action != "Verify" or doc.status == "Ready for Draft":
+		frappe.throw("This step is unavailable.")
+	values = frappe.parse_json(changes)
+	if not (values.get("external_order_id") or "").strip() or values.get("identity_verified") != 1:
+		frappe.throw("Verify the external order ID against the original customer order.")
+	lines = values.get("items") or []
+	if not lines or [row.get("name") for row in lines] != [row.name for row in doc.items]:
+		frappe.throw("Check the order lines before saving.")
+	for row in lines:
+		for field in ("qty", "wholesale_rate"):
+			v = float(row.get(field) or 0)
+			if not isfinite(v) or v < 0 or (field == "qty" and not v):
+				frappe.throw("Check quantity and wholesale rate.")
+		item = frappe.get_doc("Item", row.get("item_code"))
+		item.check_permission("read")
+		if item.disabled or item.has_variants or not item.is_sales_item:
+			frappe.throw("Choose an enabled sales item or variant.")
+	values["items"] = [{k: row[k] for k in ("name", "item_code", "qty", "wholesale_rate")} for row in lines]
+	status = save_review(order, modified, values)
+	if status == "Reviewed":
+		record(
+			d,
+			"Partial" if d.status == "Partial" else "Submitted",
+			f"{order} · Verification complete. Awaiting approval.",
+		)
+	return {"status": status}
+
+
+@frappe.whitelist()
+def choices(field: str, query: str = "", company: str = ""):
+	from commerce_studio_360.submissions import staff_check
+
+	staff_check()
+	sources = {
+		"item_code": ("Item", dict(disabled=0, has_variants=0, is_sales_item=1)),
+		"warehouse": ("Warehouse", dict(disabled=0, is_group=0, company=company)),
+		"selling_price_list": ("Price List", dict(enabled=1, selling=1)),
+		"company": ("Company", dict(is_group=0)),
+	}
+	if field not in sources:
+		frappe.throw("Unsupported field")
+	doctype, filters = sources[field]
+	fields = ["name", "item_name"] if field == "item_code" else ["name"]
+	return frappe.get_list(
+		doctype,
+		filters=filters,
+		fields=fields,
+		or_filters={key: ["like", f"%{query[:80]}%"] for key in fields},
+		limit_page_length=25,
+	)

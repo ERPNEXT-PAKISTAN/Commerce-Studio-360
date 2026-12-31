@@ -272,7 +272,7 @@ def dashboard(staff: int = 0):
 		batch = d.batch or frappe.db.get_value(
 			"Commerce Import Batch", dict(customer=d.customer, file_sha256=d.digest), "name"
 		)
-		orders = list(order_info(batch, d.customer, staff)) if batch else []
+		orders = list(order_info(batch, d.customer, staff)) if batch and d.status != "Duplicate" else []
 		status = d.status
 		reason = d.reason
 		if orders and status == "Accepted":

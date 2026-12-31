@@ -34,3 +34,24 @@ class TestSubmissions(TestCase):
 		get.return_value = frappe._dict(status="Manual review")
 		with self.assertRaises(frappe.ValidationError):
 			submissions.decide("UP1", "Rejected", "")
+
+
+class TestInlineReview(TestCase):
+	def test_closed_receipt_blocks_detail_and_actions(self):
+		from commerce_studio_360 import submission_review as review
+
+		for status in ("Duplicate", "Rejected", "Manual review"):
+			with patch.object(review, "get", return_value=frappe._dict(status=status, batch="B")):
+				with self.assertRaises(frappe.PermissionError):
+					review.detail("R", "O")
+				with self.assertRaises(frappe.PermissionError):
+					review.advance("R", "O", "v1", "Draft")
+
+	def test_order_guards(self):
+		from commerce_studio_360 import submission_review as review
+
+		doc = frappe._dict(status="Needs Identity Review", modified="v1")
+		with patch.object(review, "_review_order", return_value=(None, doc)):
+			for version, action in (("old", "Verify"), ("v1", "Draft"), ("v1", "Verify")):
+				with self.assertRaises(frappe.ValidationError):
+					review.advance("R", "O", version, action)

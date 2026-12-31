@@ -47,12 +47,35 @@
  #receipts #results .upload-main td:before{content:attr(data-label);display:block;color:#675370;font-size:12px;font-weight:600;margin-bottom:4px}
  #receipts #results .upload-main td:last-child{grid-column:1/-1}
 }
-#receipts .journey{display:flex;align-items:center;flex-wrap:wrap;gap:6px;margin:4px 0;padding:0;list-style:none}
-#receipts .journey li{padding:5px 10px;border-radius:8px;background:#eeedf4;color:#64617a;font-size:13px;font-weight:600}
-#receipts .journey li:not(:last-child)::after{content:" →";margin-left:5px}
-#receipts .journey .passed{background:#def5ef;color:#056156}
-#receipts .journey [aria-current]{background:#593762;color:#fff}
 #receipts .next-step{padding:7px 0;color:#493459;font-weight:600}
+#receipts .track{padding:15px;background:white;border:1px solid #e0e6ef;border-radius:16px;margin:10px 0;color:#203452}
+#receipts .track ol{list-style:none;display:flex;margin:15px 0;padding:0}
+#receipts .track li{flex:1;text-align:center;position:relative;color:#59687c;font-weight:600;font-size:13px}
+#receipts .track li:not(:last-child):before{content:"";position:absolute;top:16px;left:50%;width:100%;height:3px;background:#e3e9ef}
+#receipts .track li.done:before{background:#57b29d}
+#receipts .track li b{display:grid;place-items:center;position:relative;background:#edf1f5;margin:0 auto 6px;width:34px;height:34px;border-radius:50%}
+#receipts .track li.done b{background:#08775f;color:white}
+#receipts .track li[aria-current] b{background:#245ace;box-shadow:0 0 0 4px #e0ebff;color:white}
+#receipts .track li[aria-current]{color:#245ace}
+#receipts .track li small{display:block;color:inherit;font-weight:400}
+#receipts .track .next-step{background:#eff5ff;padding:10px;color:#214a90;border-radius:9px}
+#receipts .orderline,#receipts .logrow,#review-panel .line,#review-panel .fields{display:grid;grid-template-columns:3fr 3fr 4fr 2fr;gap:12px;padding:12px;border-bottom:1px solid #dde3ea;overflow-wrap:anywhere}
+#receipts .logrow{grid-template-columns:2fr 2fr 6fr}
+#receipts .heading{background:#edf2f8;color:#284367;margin-top:12px}
+#receipts #review-panel{width:min(1060px,96vw);max-width:96vw;max-height:92vh;overflow:auto;padding:18px;border:0;border-radius:16px;color:#243752}
+#review-panel::backdrop{background:#0d203399}
+#review-panel .fields{grid-template-columns:repeat(3,minmax(0,1fr))}
+#review-panel .line{grid-template-columns:4fr 3fr 1fr 2fr;background:#f4f7fb;margin-bottom:12px}
+#review-panel fieldset,#review-panel label{min-width:0}
+#review-panel input:not([type=checkbox]){display:block;width:100%}
+#review-panel [role=alert]{color:#942434}
+@media(max-width:720px){
+ #receipts .track ol{display:grid;gap:4px}
+ #receipts .track li{display:flex;gap:12px;align-items:center}
+ #receipts .track li b{margin:0;width:24px;height:24px}
+ #receipts .track li:before,#receipts .heading{display:none}
+ #receipts .orderline,#receipts .logrow,#review-panel .fields,#review-panel .line{grid-template-columns:minmax(0,1fr);gap:5px}
+}
 #receipts #results .buttons a:first-child{background:#e1f4ef;border-radius:8px}
 </style>
 <div id="c360-portal"><div id="receipts" data-staff="{{ 1 if staff else 0 }}">
@@ -65,7 +88,7 @@
 <div id="results"></div>
 <dialog id="source-modal"><div class="rowbar"><b class="grow"></b><button class="light">Close</button></div><div class="viewer"></div></dialog>
 </div></div>
-<script src="/assets/commerce_studio_360/js/submissions.js?v=6"></script>
+<script src="/assets/commerce_studio_360/js/submissions.js?v=7"></script>
 {% endif %}
 {% if show_navigation %}{{ portal_nav.pager('submissions') }}{% endif %}
 {% endblock %}
