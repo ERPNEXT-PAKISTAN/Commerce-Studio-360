@@ -1,0 +1,66 @@
+{% extends "templates/web.html" %}
+{% set full_width = true %}
+{% block page_content %}
+{% if not staff %}
+{% import "templates/includes/commerce_portal_nav.html" as portal_nav %}
+{{ portal_nav.tabs('batch-report') }}
+{% endif %}
+<style>
+.br360{width:96%;margin:20px auto;color:#29243a;font-size:14px}
+.br360 h1{color:white;font-size:25px;margin:0}
+.br360 .bar,.br360 form,.br360 .totals,.br360 .paging{display:flex;flex-wrap:wrap;align-items:center;gap:12px}
+.br360 .bar{background:linear-gradient(112deg,#382745,#69436d);color:white;padding:20px;border-radius:15px;justify-content:space-between}
+.br360 a{color:#006e65;font-weight:600;text-decoration:underline}
+.br360 .bar a{color:white}
+.br360 form{margin:16px 0;align-items:end}
+.br360 label{flex:1;min-width:min(210px,100%);margin:0;font-weight:600}
+.br360 input,.br360 button{border:1px solid #d7d3df;border-radius:8px;padding:9px 12px;background:white}
+.br360 input{display:block;width:100%;margin-top:5px}
+.br360 button{background:#096b63;color:white;font-weight:600}
+.br360 .totals span{background:#e6f5f1;padding:9px 14px;border-radius:9px;color:#11584d}
+.br360 .totals .warn,.br360 .warn{color:#924e08;background:#fff2d8}
+.br360 .grid{max-height:88vh;overflow:auto;margin:16px 0;border-radius:12px;border:1px solid #e5e1ea}
+.br360 table{width:100%;table-layout:fixed;font-size:14px}
+.br360 td,.br360 th{padding:12px;overflow-wrap:anywhere;vertical-align:top}
+.br360 th{background:#513554;color:white;position:sticky;top:0}
+.br360 td{border-top:1px solid #e6e2eb}
+.br360 small,.br360 b{display:block;margin-top:4px}
+.br360 small{font-size:13px;color:#575669}
+.br360 tbody:nth-child(odd){background:#f6f8fa}
+.br360 .paging{justify-content:center}
+@media(max-width:950px){
+.br360 :is(table,tbody,tr,td){display:block}
+.br360 thead{display:none}
+.br360 tr{display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}
+.br360 td:before{content:attr(data-col);display:block;font-size:12px;color:#684470;font-weight:700;margin-bottom:4px}
+.br360 td[data-col="Ship to"]{grid-column:1/-1}
+}
+@media print{.br360 form,.br360 .bar a,.br360 .paging,.navbar,footer{display:none}.br360 .grid{max-height:none;overflow:visible}.br360 tr{break-inside:avoid}}
+</style>
+<div class="br360">
+<div class="bar"><h1>Batch and item report</h1>{% if staff %}<a href="/desk/commerce-import-center">Import Center</a>{% else %}<strong>{{ customer|e }}</strong>{% endif %}</div>
+<form method="get">
+{% if staff %}<input type="hidden" name="staff" value="1"><label>Customer<input name="customer" value="{{ customer|e }}" placeholder="Customer ID"></label>{% endif %}
+<label>Batch number<input name="batch" value="{{ batch|e }}" placeholder="C360-BAT-00003"></label>
+<label>Order, external ID or tracking number<input name="order" value="{{ order|e }}" placeholder="Exact reference"></label>
+<button>Filter</button><a href="/commerce-batch-report{% if staff %}?staff=1{% endif %}">Reset</a>
+<button type="button" onclick="window.print()">Print page</button>
+{% if staff and batch %}<a href="/desk/commerce-item-review?batch={{ batch|urlencode }}">Review item matches</a>{% endif %}
+</form>
+<div class="totals">Page {{ page_number }} <span>Orders <b>{{ orders|length }}</b></span><span>Item lines <b>{{ line_count }}</b></span><span>Units <b>{{ '%g'|format(units) }}</b></span><span class="warn">Unmatched lines <b>{{ unmatched }}</b></span></div>
+{% if orders %}
+<div class="grid"><table><thead><tr><th>Batch / file</th><th>Order{% if staff %} / customer{% endif %}</th><th>Uploaded item / SKU</th><th>ERPNext item</th><th style="width:8%">Qty</th><th>Ship to</th></tr></thead>
+{% for o in orders %}<tbody>
+{% for line in o.lines or [none] %}<tr>
+<td data-col="Batch / file">{% if o.import_batch %}<a href="?{% if staff %}staff=1&amp;{% endif %}batch={{ o.import_batch|urlencode }}">{{ o.import_batch|e }}</a>{% endif %}<small>{{ (o.filename or '')|e }}</small>{% if o.source_pages %}Pages {{ o.source_pages|e }}{% endif %}</td>
+<td data-col="Order">{% if staff %}<b>{{ (o.customer or '')|e }}</b><a href="/desk/commerce-order/{{ o.name|urlencode }}">{{ o.name|e }}</a>{% else %}<a href="/commerce-account?order={{ o.name|urlencode }}#orders">{{ o.name|e }}</a>{% endif %}<small>{{ (o.external_order_id or '')|e }}</small>{% if o.tracking_number %}Tracking {{ o.tracking_number|e }}{% endif %}<small>{{ o.status|e }} · {{ o.creation.date() }}</small></td>
+<td data-col="Uploaded item">{% if line %}{{ (line.product_name or '—')|e }}<small>{{ line.identifiers|e }}</small>{% else %}No items extracted{% endif %}</td>
+<td data-col="ERPNext item">{% if line and line.item_code %}<b>{{ line.item_code|e }}</b>{% if line.erp_name != line.item_code %}{{ line.erp_name|e }}{% endif %}{% else %}<span class="warn">Needs review</span>{% endif %}</td>
+<td data-col="Qty">{% if line and line.qty %}{{ '%g'|format(line.qty) }} {{ line.unit|e }}{% else %}—{% endif %}</td>
+<td data-col="Ship to"><b>{{ (o.recipient_name or '')|e }}</b>{{ (o.address or '—')|e }}</td>
+</tr>{% endfor %}</tbody>{% endfor %}</table></div>
+{% else %}<p>No visible orders match these filters. Check the upload status if the file is still under review.</p>{% endif %}
+<div class="paging">{% if previous_url %}<a href="{{ previous_url|e }}">← Previous 100 orders</a>{% endif %}{% if next_url %}<a href="{{ next_url|e }}">Next orders →</a>{% endif %}</div>
+</div>
+{% if not staff %}{{ portal_nav.pager('batch-report') }}{% endif %}
+{% endblock %}

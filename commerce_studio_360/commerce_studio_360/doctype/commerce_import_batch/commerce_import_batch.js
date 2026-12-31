@@ -1,6 +1,9 @@
 
 frappe.ui.form.on('Commerce Import Batch', {
     async refresh(frm) {
+        if (!frm.is_new() && frappe.user_roles.some(role=>['System Manager','Sales Manager'].includes(role))) {
+            frm.add_custom_button(__('Batch report'),()=>window.open('/commerce-batch-report?staff=1&batch='+encodeURIComponent(frm.doc.name),'_blank','noopener'));
+        }
         if (!frm.is_new()) frm.add_custom_button(__('Compare items'),()=>frappe.set_route('commerce-item-review',{batch:frm.doc.name}));
         frm.add_custom_button(__('Import Center'), () => frappe.set_route('commerce-import-center'));
         if (frm.is_new()) return;

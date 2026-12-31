@@ -73,6 +73,11 @@
      if(!e.card)continue;
      e.card.hidden=!e.done&&!e.check.checked;
      e.card.querySelectorAll('input,.add,.remove').forEach(i=>i.disabled=busy||!!e.done);
+     const matched=e.card.querySelectorAll('.item .pill:not(.warn)').length;
+     const total=e.card.querySelectorAll('.item').length;
+     const matchLabel=e.card.querySelector('.match-total');
+     matchLabel.textContent=matched+' of '+total+' items matched';
+     matchLabel.classList.toggle('warn',matched!==total);
      const qty=[...e.card.querySelectorAll('input[type=number]')].reduce((n,i)=>n+Number(i.value),0);
      e.card.querySelector('.units').textContent=Number(qty.toFixed(4))+' units';
      if(!e.done&&e.check.checked){count+=e.orders.length;units+=qty}
@@ -116,7 +121,7 @@
    const lines=a.orders.reduce((n,o)=>n+o.items.length,0);
    const info=a.pages.length?a.pages.map(p=>'Page '+p.page+' · '+p.kind+' · '+p.extraction_method+' · '+p.barcodes.length+' codes').join(' / '):
      a.row_count+' data rows · '+Object.keys(a.mapping).length+' mapped columns';
-   card.innerHTML='<div class="rowbar"><h2 class="grow">'+esc(e.file.name)+'</h2><span class="pill">'+a.orders.length+' orders</span><span class="pill line-count">'+lines+' items</span><span class="pill units"></span></div><small>'+esc(info)+'</small>'+
+   card.innerHTML='<div class="rowbar"><h2 class="grow">'+esc(e.file.name)+'</h2><span class="pill">'+a.orders.length+' orders</span><span class="pill line-count">'+lines+' items</span><span class="pill units"></span><span class="pill match-total"></span></div><small>'+esc(info)+'</small>'+
     '<div class="split"><div class="source"><div class="rowbar"><b class="grow">Source attachment</b><button class="light">Expand</button></div><div class="viewer"></div></div>'+
     '<div class="review">'+a.orders.map(orderHTML).join('')+'</div></div>';
    card.querySelector('.viewer').innerHTML=await source(e);
@@ -169,6 +174,12 @@
    if(result.status==='Submission failed'){e.status.classList.add('warn');return false}
    e.done=true;e.check.checked=false;
    const note=document.createElement('div');note.className='note';note.textContent=result.receipt+' · '+e.status.textContent;e.card.prepend(note);
+   if(result.batch){
+     const link=document.createElement('a');
+     link.href='/commerce-batch-report?batch='+encodeURIComponent(result.batch);
+     link.textContent=result.batch+' · View orders and items';
+     note.append(' · ',link);e.status.parentNode.append(link.cloneNode(true));
+   }
    return true;
  }
  async function run(send){
@@ -230,7 +241,7 @@
          cell.replaceChildren(a);
        }
        link(cells[0],'/commerce-account?order='+encodeURIComponent(r.name)+'#orders','Find this order in My account');
-       if(r.import_batch)link(cells[1],'/commerce-account?batch='+encodeURIComponent(r.import_batch)+'#orders','Show orders in this batch');
+       if(r.import_batch)link(cells[1],'/commerce-batch-report?batch='+encodeURIComponent(r.import_batch),'Show orders in this batch');
        if(r.sales_order)link(cells[8],'/api/method/commerce_studio_360.customer_pdf.download?kind=order&name='+encodeURIComponent(r.sales_order),'Download Sales Order PDF');
        if(r.carrier){
          const courier=document.createElement('small');

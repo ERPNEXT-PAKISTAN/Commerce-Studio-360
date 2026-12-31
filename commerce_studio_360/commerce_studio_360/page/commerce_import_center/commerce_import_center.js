@@ -4,6 +4,9 @@ const C360_FIELDS = ["customer", "external_order_id", "marketplace", "company", 
 
 frappe.pages["commerce-import-center"].on_page_load = function (wrapper) {
     const page = frappe.ui.make_app_page({ parent: wrapper, title: __("Commerce Import Center"), single_column: true });
+    if (frappe.user_roles.some(role=>['System Manager','Sales Manager'].includes(role))) {
+        page.add_inner_button(__('Batch report'),()=>window.open('/commerce-batch-report?staff=1','_blank','noopener'));
+    }
     wrapper.c360 = new CommerceImportCenter(page);
 };
 
@@ -414,7 +417,7 @@ class CommerceImportCenter {
         try {
             const result = this.preview.source_type==="PDF" ? await CommercePDF.review({action:"submit",file_url:this.files[this.active].url,defaults:JSON.stringify(this.fileDefaults()),corrections:JSON.stringify(this.corrections)}) : await this.call("stage_file", { file_url: this.files[this.active].url, mapping: JSON.stringify(this.mapping), defaults: JSON.stringify(this.fileDefaults()), corrections: JSON.stringify(this.corrections) });
 
-            const link = `<a href="/desk/commerce-item-review?batch=${encodeURIComponent(result.batch)}">Compare staged items</a> · <a href="/desk/commerce-import-batch/${encodeURIComponent(result.batch)}">Open batch ${this.esc(result.batch)}</a>`;
+            const link = `<a href="/commerce-batch-report?staff=1&batch=${encodeURIComponent(result.batch)}">Batch report</a> · <a href="/desk/commerce-item-review?batch=${encodeURIComponent(result.batch)}">Compare staged items</a> · <a href="/desk/commerce-import-batch/${encodeURIComponent(result.batch)}">Open batch ${this.esc(result.batch)}</a>`;
             const message = result.already_staged ? "This exact file was already staged." : `${result.created.length} staged, ${result.duplicates.length} duplicate(s).`;
             this.$root.find(".c360-status").html(`${message} ${link}. Linked to Customer ${this.esc(this.defaults.customer)}. <a href="/desk/commerce-orders">Review orders →</a>`);
         } catch (error) { this.status(String(error), true); this.$root.find(".c360-stage").prop("disabled", false); }

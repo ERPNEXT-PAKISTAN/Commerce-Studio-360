@@ -118,6 +118,9 @@ frappe.ui.form.on('Commerce Order', {
 
 frappe.ui.form.on('Commerce Order', {
     async refresh(frm) {
+        if (!frm.is_new() && frappe.user_roles.some(role=>['System Manager','Sales Manager'].includes(role))) {
+            frm.add_custom_button(__('Batch report'),()=>window.open('/commerce-batch-report?staff=1&order='+encodeURIComponent(frm.doc.name),'_blank','noopener'));
+        }
         const areaTracking = frm.fields_dict.tracking_number.$wrapper;
         areaTracking.find('.c360-courier-links').remove();
         if (!frm.is_new() && frm.doc.tracking_number) {

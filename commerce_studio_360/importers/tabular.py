@@ -17,6 +17,10 @@ FIELDS = (*COURIER_FIELDS, 'carrier', 'shipping_service', 'company', 'marketplac
 ALIASES = {
     'order id': 'external_order_id', 'order number': 'external_order_id',
     'purchase order id': 'external_order_id', 'po id': 'external_order_id',
+    'item name': 'product_name', 'item description': 'product_name',
+    'item code': 'external_sku', 'item sku': 'external_sku', 'product sku id': 'seller_sku',
+    'ean': 'barcode', 'ean13': 'barcode', 'upc': 'barcode',
+    'pdf product name': 'product_name', 'commerce sku': 'external_sku',
     'sku': 'external_sku', 'goods sku id': 'external_sku', 'barcode': 'barcode',
     'marketplace product id': 'marketplace_product_id', 'platform variant id': 'platform_variant_id',
     'seller sku': 'seller_sku', 'product': 'product_name', 'product title': 'product_name',

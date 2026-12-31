@@ -25,7 +25,7 @@
 </style>
 <div id="c360-portal"><div id="receipts" data-staff="{{ 1 if staff else 0 }}">
 <div class="hero"><div><span class="eyebrow">COMMERCE STUDIO 360</span><h1>{{ title|e }}</h1>{% if staff %}Company review · Customer attachments{% else %}{{ customer|e }} · Your private attachments{% endif %}</div>
-{% if staff %}<a href="/desk/commerce-register">Order register</a><a href="/desk/commerce-import-center">Import Center</a>
+{% if staff %}<a href="/commerce-batch-report?staff=1">Batch report</a><a href="/desk/commerce-register">Order register</a><a href="/desk/commerce-import-center">Import Center</a>
 {% endif %}</div>
 <div class="metrics"></div>
 <div class="rowbar"><input type="search" class="grow" placeholder="File, receipt, customer or order" aria-label="Search uploads"><select aria-label="Status"></select><label>From <input type="date" id="from"></label><label>To <input type="date" id="to"></label><button id="refresh">Refresh</button></div>
@@ -33,7 +33,7 @@
 <div id="results"></div>
 <dialog id="source-modal"><div class="rowbar"><b class="grow"></b><button class="light">Close</button></div><div class="viewer"></div></dialog>
 </div></div>
-<script src="/assets/commerce_studio_360/js/submissions.js?v=2"></script>
+<script src="/assets/commerce_studio_360/js/submissions.js?v=3"></script>
 {% endif %}
 {% if show_navigation %}{{ portal_nav.pager('submissions') }}{% endif %}
 {% endblock %}

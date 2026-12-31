@@ -11,6 +11,10 @@ def candidates(item):
             names.add(title[len(variant):].strip() + ' ' + variant)
         elif not title.casefold().endswith(' ' + variant.casefold()):
             names.add(title + ' ' + variant)
+    # Some labels prefix a product title with printer leader dots.
+    # Keep the original as a candidate so conflicting Item names fail closed.
+    if title.startswith('..') and title.lstrip('. ')[:1].isalpha():
+        names.add(title.lstrip('. '))
     return names
 
 

@@ -52,6 +52,7 @@
 <tbody>{% for row in account[key] %}<tr>
 {% for field in fields.split() %}{% set v = row[field] %}<td>
 {% if field in ('status','progress') %}<span class="tag {{ 'wait' if v in ('Under review','Overdue','Unpaid','Rejected') else '' }}">{{ v|e }}</span>
+{% elif field == "import_batch" and v %}<a href="/commerce-batch-report?batch={{ v|urlencode }}">{{ v|e }}</a>
 {% elif field == "tracking_number" and v %}{{ v|e }}<span class="parcel-link" data-carrier="{{ (row.carrier or "")|e }}" data-number="{{ v|e }}"></span>
 {% elif field in ('grand_total','outstanding_amount','value') %}{{ '%.2f'|format(v or 0) }}
 {% else %}{{ (v or '—')|e }}{% endif %}</td>{% endfor %}

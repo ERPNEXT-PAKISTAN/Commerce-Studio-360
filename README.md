@@ -192,6 +192,14 @@ bench doctor
 
 Expect `checks_passed` to be true, an empty findings list and two passing tests. Review scheduler and worker status. If a Python import is missing, check the bench interpreter and the dependency installation output. If Tesseract cannot find English, verify `tesseract --list-langs` as the worker user. See the [deployment checklist](docs/DEPLOYMENT.md) for staging and rollback.
 
+## Trace uploaded orders
+
+A customer gets an upload receipt first. After staging, open **Batch report** from the receipt, the customer portal or My uploads. One file can contain multiple orders. Files awaiting manual review may have only a receipt.
+
+- Customer report at `/commerce-batch-report` uses the signed-in Customer.
+- Sales Managers and System Managers can open `/commerce-batch-report?staff=1` from the Import Center, Commerce Import Batch or Commerce Order. Filter by Customer ID, batch, Commerce Order, external order ID or tracking number.
+- Each row compares the staged source description and codes with the assigned ERPNext Item, quantity and shipping address. Corrections are reflected in the report. Page totals cover up to 100 orders. Use **Review item matches** on a selected batch for corrections.
+
 ## First use
 
 Link the reseller login under **Customer → Portal Users** on one enabled Customer. After sign-in, open `/portal` and choose **Upload orders**. The customer can also track orders, view attachments and access statements here. **Other ERPNext services** opens the standard portal.

@@ -51,6 +51,12 @@
     r.duplicates.map(d=>'<div class="event">Duplicate group '+(d.index+1)+' · '+link('commerce-order',d.order)+'</div>').join('')+
     r.orders.map(order).join('')+'</details>';
    const actions=el.querySelector('.buttons');
+   if(r.batch){
+     const report=document.createElement('a');
+     report.href='/commerce-batch-report?'+(staff?'staff=1&':'')+'batch='+encodeURIComponent(r.batch);
+     report.textContent=r.batch+' · '+r.orders.length+' orders · View items';
+     actions.append(report);
+   }
    function button(label,fn,light=false){
      const b=document.createElement('button');b.textContent=label;if(light)b.className='light';
      b.onclick=async()=>{b.disabled=true;try{await fn()}catch{alert('Could not complete this action. Refresh the inbox and check your permissions.')}finally{b.disabled=false}};
