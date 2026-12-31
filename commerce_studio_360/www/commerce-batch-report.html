@@ -47,13 +47,19 @@
 <button type="button" onclick="window.print()">Print page</button>
 {% if staff and batch %}<a href="/desk/commerce-item-review?batch={{ batch|urlencode }}">Review item matches</a>{% endif %}
 </form>
+{% if batch %}
+<p><a href="/commerce-submissions?{% if staff %}staff=1&amp;{% endif %}batch={{ batch|urlencode }}">Upload history · {{ batch|e }}</a></p>
+{% endif %}
 <div class="totals">Page {{ page_number }} <span>Orders <b>{{ orders|length }}</b></span><span>Item lines <b>{{ line_count }}</b></span><span>Units <b>{{ '%g'|format(units) }}</b></span><span class="warn">Unmatched lines <b>{{ unmatched }}</b></span></div>
 {% if orders %}
 <div class="grid"><table><thead><tr><th>Batch / file</th><th>Order{% if staff %} / customer{% endif %}</th><th>Uploaded item / SKU</th><th>ERPNext item</th><th style="width:8%">Qty</th><th>Ship to</th></tr></thead>
 {% for o in orders %}<tbody>
 {% for line in o.lines or [none] %}<tr>
 <td data-col="Batch / file">{% if o.import_batch %}<a href="?{% if staff %}staff=1&amp;{% endif %}batch={{ o.import_batch|urlencode }}">{{ o.import_batch|e }}</a>{% endif %}<small>{{ (o.filename or '')|e }}</small>{% if o.source_pages %}Pages {{ o.source_pages|e }}{% endif %}</td>
-<td data-col="Order">{% if staff %}<b>{{ (o.customer or '')|e }}</b><a href="/desk/commerce-order/{{ o.name|urlencode }}">{{ o.name|e }}</a>{% else %}<a href="/commerce-account?order={{ o.name|urlencode }}#orders">{{ o.name|e }}</a>{% endif %}<small>{{ (o.external_order_id or '')|e }}</small>{% if o.tracking_number %}Tracking {{ o.tracking_number|e }}{% endif %}<small>{{ o.status|e }} · {{ o.creation.date() }}</small></td>
+<td data-col="Order">{% if staff %}<b>{{ (o.customer or '')|e }}</b><a href="/desk/commerce-order/{{ o.name|urlencode }}">{{ o.name|e }}</a>{% else %}<a href="/commerce-account?order={{ o.name|urlencode }}#orders">{{ o.name|e }}</a>{% endif %}<small>{{ (o.external_order_id or '')|e }}</small>{% if o.tracking_number %}Tracking {{ o.tracking_number|e }}{% endif %}<small>{{ o.status|e }} · {{ o.creation.date() }}</small>
+{% if o.status == 'Needs Identity Review' %}
+{% if staff %}<a href="/desk/commerce-order/{{ o.name|urlencode }}">Verify reference →</a>{% else %}<small>Company to verify the order reference.</small>{% endif %}
+{% endif %}</td>
 <td data-col="Uploaded item">{% if line %}{{ (line.product_name or '—')|e }}<small>{{ line.identifiers|e }}</small>{% else %}No items extracted{% endif %}</td>
 <td data-col="ERPNext item">{% if line and line.item_code %}<b>{{ line.item_code|e }}</b>{% if line.erp_name != line.item_code %}{{ line.erp_name|e }}{% endif %}{% else %}<span class="warn">Needs review</span>{% endif %}</td>
 <td data-col="Qty">{% if line and line.qty %}{{ '%g'|format(line.qty) }} {{ line.unit|e }}{% else %}—{% endif %}</td>

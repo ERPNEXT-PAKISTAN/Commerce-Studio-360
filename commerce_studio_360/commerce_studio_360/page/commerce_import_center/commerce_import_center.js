@@ -177,7 +177,8 @@ class CommerceImportCenter {
                 data = await response.json();
                 if (!response.ok || !data.message?.file_url) throw new Error(data._server_messages || data.exc || "Upload failed");
                 }
-                this.files.push({ name: file.name, url: data.message.file_url });
+                const batch=await frappe.xcall('commerce_studio_360.upload_batch.desk',{file_url:data.message.file_url,customer:this.defaults.customer});
+                this.files.push({ name: file.name, url: data.message.file_url, batch });
                 this.renderFiles();
                 await this.selectFile(this.files.length - 1);
             } catch (error) { this.status(String(error), true); }
@@ -185,9 +186,19 @@ class CommerceImportCenter {
         this.$root.find(".c360-file-input").val("");
     }
     renderFiles() {
-        this.$root.find(".c360-files").html(this.files.map((file, index) => `<button class="c360-file ${index === this.active ? "active" : ""}" data-index="${index}">${this.esc(file.name)}</button>`).join(""));
+        this.$root.find(".c360-files").html(this.files.map((file, index) => `<button class="c360-file ${index === this.active ? "active" : ""}" data-index="${index}" title="${this.esc(file.name)}">${this.esc(file.batch || file.name)}</button>`).join(""));
     }
     async selectFile(index) {
+        const file=this.files[index];
+        this.$root.find('.c360-current-upload').remove();
+        if(file.batch){
+            $('<div class="c360-current-upload"></div>').append(
+                $('<a>').attr('href','/desk/commerce-import-batch/'+encodeURIComponent(file.batch)).text(file.batch),
+                document.createTextNode(' · '+file.name+' · '),
+                $('<a>').attr('href','/commerce-batch-report?staff=1&batch='+encodeURIComponent(file.batch)).text('Batch report'),
+                $('<div class="text-muted">Uploaded → Check extracted items → Stage reviewed orders → Verify each order → Approve → Draft</div>')
+            ).insertAfter(this.$root.find('.c360-files'));
+        }
         this.active = index; this.preview = null; this.corrections = {}; this.orderIndex = 0; this.mapping = {};
         this.renderFiles(); this.$root.find(".c360-stage").prop("disabled", true);
         this.$root.find(".c360-background").prop("disabled", true);
@@ -469,7 +480,7 @@ frappe.pages['commerce-import-center'].on_page_show = async function(wrapper) {
         center.defaults = {customer:opts.customer};
         center.setContextValues(center.defaults);
         Object.assign(center.defaults,await center.call('customer_order_defaults',{customer:opts.customer}));
-        center.files = [{name:opts.source_file.split('/').pop(),url:opts.source_file}];
+        center.files = [{name:opts.source_file.split('/').pop(),url:opts.source_file,batch:opts.batch}];
         await center.selectFile(0);
     }
 

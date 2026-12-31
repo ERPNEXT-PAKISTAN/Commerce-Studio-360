@@ -11,6 +11,13 @@ def resume(receipt: str):
 	if doc.status not in OPEN:
 		frappe.throw("Check the current receipt status before editing.")
 	file, path = private_file(doc)
-	if path.suffix.lower() != ".pdf":
-		frappe.throw("Select a PDF receipt.")
-	return dict(receipt=doc.name, file_url=file.file_url, file_name=doc.file_name, status=doc.status)
+	if path.suffix.lower() not in (".pdf", ".csv", ".xlsx"):
+		frappe.throw("Unsupported file type.")
+	return dict(
+		receipt=doc.name,
+		batch=doc.batch,
+		file_url=file.file_url,
+		file_name=doc.file_name,
+		file_size=doc.file_size,
+		status=doc.status,
+	)

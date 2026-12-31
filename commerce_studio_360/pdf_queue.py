@@ -182,7 +182,7 @@ def chunk(filename: str, total: int, offset: int, token: str = "", portal: int =
 				from commerce_studio_360.submissions import register
 
 				d = register(doc, customer)
-				info.update(receipt=d.name, status=d.status, reason=d.reason)
+				info.update(receipt=d.name, batch=d.batch, status=d.status, reason=d.reason)
 			return info
 		finally:
 			part.unlink(missing_ok=True)

@@ -15,6 +15,9 @@ def candidates(item):
     # Keep the original as a candidate so conflicting Item names fail closed.
     if title.startswith('..') and title.lstrip('. ')[:1].isalpha():
         names.add(title.lstrip('. '))
+    # A stray closing quote on a TOG label is not an inch measurement.
+    if title.casefold().endswith(' tog"') and title.count('"') == 1:
+        names.add(title[:-1])
     return names
 
 

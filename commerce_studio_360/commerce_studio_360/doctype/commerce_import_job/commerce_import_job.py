@@ -3,5 +3,5 @@ from frappe.model.document import Document
 
 class CommerceImportJob(Document):
 	def autoname(self):
-		from frappe.model.naming import make_autoname
-		self.name = make_autoname("C360-JOB-.#####")
+		from commerce_studio_360.numbering import next_voucher
+		self.name = next_voucher(self.doctype, "C360-JOB-.#####")

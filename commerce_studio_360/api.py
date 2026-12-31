@@ -496,9 +496,11 @@ def _stage_file(file_url: str, mapping=None, defaults=None, corrections=None,
             frappe.throw('Select the Customer before processing')
         customer_order_defaults(defaults['customer'])
     digest = _digest(path)
-    prior = frappe.db.get_value('Commerce Import Batch', {'file_sha256': digest}, 'name')
+    from commerce_studio_360.upload_batch import pending
+    reserved = None
+    prior = frappe.db.get_value('Commerce Import Batch', {'file_sha256': digest}, 'name', for_update=True)
     if prior:
-        prior_doc = frappe.get_doc('Commerce Import Batch', prior)
+        prior_doc = frappe.get_doc('Commerce Import Batch', prior, for_update=True)
         prior_customer = frappe.db.get_value('Commerce Store', prior_doc.store, 'reseller') if prior_doc.store else None
         prior_customer = prior_customer or prior_doc.get('customer')
         if prior_customer != (portal_customer or defaults['customer']):
@@ -506,17 +508,26 @@ def _stage_file(file_url: str, mapping=None, defaults=None, corrections=None,
         if not portal_customer and not frappe.has_permission('Commerce Import Batch', 'read', doc=prior_doc):
             frappe.throw('This source file cannot be staged', frappe.PermissionError)
         requested_store = (defaults or {}).get('store')
-        if requested_store and prior_doc.store != requested_store:
+        if requested_store and prior_doc.store != requested_store and (prior_doc.store or not pending(prior_doc)):
             frappe.throw('This source file is already assigned to a different store')
-        return {'batch': prior, 'created': [], 'duplicates': [], 'already_staged': True}
+        if not pending(prior_doc):
+            return {'batch': prior, 'created': [], 'duplicates': [], 'already_staged': True}
+        if prior_doc.source_file != file_url:
+            frappe.throw('Use the original upload for this pending batch.')
+        if not portal_customer and frappe.db.exists('Commerce Submission',
+                {'batch':prior,'status':['not in',['Accepted','Duplicate','Rejected']]}):
+            frappe.throw('Wait for the customer to submit, or accept a manual review request first.')
+        reserved = prior_doc
     result = _analyze(path, source_type, mapping=mapping, defaults=defaults,
                       interactive=interactive, on_page=on_page, cancel_check=cancel_check)
-    batch = frappe.get_doc({'doctype': 'Commerce Import Batch', 'source_type': source_type,
-                            'source_file': file_url, 'file_sha256': digest,
-                            'customer': portal_customer or (defaults or {}).get('customer'),
-                            'store': (defaults or {}).get('store'),
-                            'status': 'Needs Review', 'total_orders': len(result['orders'])})
-    batch.insert(ignore_permissions=bool(portal_customer))
+    batch = reserved or frappe.new_doc('Commerce Import Batch')
+    batch.update({'source_type': source_type, 'source_file': file_url, 'file_sha256': digest,
+                  'customer': portal_customer or defaults['customer'], 'store': defaults.get('store'),
+                  'status': 'Needs Review', 'total_orders': len(result['orders'])})
+    if reserved:
+        batch.save(ignore_permissions=bool(portal_customer))
+    else:
+        batch.insert(ignore_permissions=bool(portal_customer))
     mail_source = (defaults or {}).get("email_file") if not portal_customer else None
     if mail_source or file_doc.attached_to_doctype == "Communication":
         from commerce_studio_360.mail_intake import attach

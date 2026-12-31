@@ -37,8 +37,8 @@ class CommerceOrder(Document):
 				frappe.throw("Change products, quantities or prices on the linked Sales Order")
 
 	def autoname(self):
-		from frappe.model.naming import make_autoname
-		self.name = make_autoname("C360-ORD-.#####")
+		from commerce_studio_360.numbering import next_voucher
+		self.name = next_voucher(self.doctype, "C360-ORD-.#####")
 
 
 	def on_update(self):

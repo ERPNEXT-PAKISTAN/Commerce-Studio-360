@@ -4,8 +4,8 @@ from frappe.model.document import Document
 
 class CommerceImportBatch(Document):
 	def autoname(self):
-		from frappe.model.naming import make_autoname
-		self.name = make_autoname("C360-BAT-.#####")
+		from commerce_studio_360.numbering import next_voucher
+		self.name = next_voucher(self.doctype, "C360-BAT-.#####")
 
 
 	def validate(self):

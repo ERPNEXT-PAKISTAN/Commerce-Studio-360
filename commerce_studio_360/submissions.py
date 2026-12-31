@@ -10,6 +10,7 @@ from commerce_studio_360.api import _digest, _file, _portal_customer, portal_sta
 from commerce_studio_360.attachments import sheet
 from commerce_studio_360.attachments import upload as save_upload
 from commerce_studio_360.portal_preview import portal_analyze
+from commerce_studio_360.upload_batch import lookup, pending, reserve
 
 DT = "Commerce Submission"
 OPEN = ("Uploaded", "Needs attention", "Ready to submit", "Extraction failed", "Submission failed")
@@ -29,6 +30,12 @@ def record(doc, status, reason, at=None):
 
 
 def register(file, customer):
+	existing = frappe.db.get_value(DT, {"source": file.name}, "name")
+	if existing:
+		receipt = frappe.get_doc(DT, existing)
+		if receipt.customer != customer or receipt.uploader != file.owner:
+			frappe.throw("Receipt unavailable", frappe.PermissionError)
+		return receipt
 	digest = _digest(Path(file.get_full_path()))
 	d = frappe.get_doc(
 		dict(
@@ -42,11 +49,10 @@ def register(file, customer):
 			digest=digest,
 		)
 	)
-	record(d, "Uploaded", "File saved privately. No submission confirmed.", file.creation)
-	prior = frappe.db.get_value("Commerce Import Batch", dict(customer=customer, file_sha256=digest), "name")
-	if prior:
-		d.batch = prior
-		record(d, "Duplicate", "Identical file already processed in " + prior + ". No new order created.")
+	d.batch, created = reserve(file, customer, digest, portal=True)
+	record(d, "Uploaded", f"{d.batch} saved privately. Not submitted yet.", file.creation)
+	if not created:
+		record(d, "Duplicate", f"Identical file already registered as {d.batch}. Follow the original batch.")
 	return d
 
 
@@ -86,7 +92,7 @@ def upload():
 	info = save_upload()
 	f, _, _ = _file(info["file_url"], owner=frappe.session.user, require_import_permission=False)
 	d = register(f, customer)
-	return dict(info, receipt=d.name, status=d.status, reason=d.reason)
+	return dict(info, receipt=d.name, batch=d.batch, status=d.status, reason=d.reason)
 
 
 def findings(d, result):
@@ -114,12 +120,10 @@ def process(receipt: str, action: str, corrections: str = "{}"):
 	if d.status not in OPEN:
 		return dict(receipt=d.name, status=d.status, reason=d.reason, batch=d.batch, closed=True)
 	f, _path = private_file(d)
-	previous = frappe.db.get_value(
-		"Commerce Import Batch", dict(customer=d.customer, file_sha256=d.digest), "name"
-	)
-	if previous:
-		d.batch = previous
-		return record(d, "Duplicate", "Already processed in " + previous + ". No new order created.")
+	previous = lookup(d.customer, d.digest)
+	if previous and not (pending(previous) and d.batch == previous.name and previous.source_file == f.file_url):
+		d.batch = previous.name
+		return record(d, "Duplicate", "Already registered in " + previous.name + ". No new order created.")
 	if action == "manual":
 		d.submitted_on = now_datetime()
 		return record(d, "Manual review", "Sent to the company for manual review. No order created yet.")
@@ -175,10 +179,13 @@ def decide(receipt: str, status: str, reason: str):
 		"Commerce Import Batch", "create"
 	):
 		frappe.throw("Review permission required", frappe.PermissionError)
-	if frappe.db.exists("Commerce Import Batch", dict(customer=d.customer, file_sha256=d.digest)):
+	batch = lookup(d.customer, d.digest)
+	if batch and not pending(batch):
 		frappe.throw("Already staged. Review the orders instead.")
 	if not 4 <= len(reason.strip()) <= 500:
 		frappe.throw("Enter a customer-facing reason of 4 to 500 characters")
+	if batch and batch.name == d.batch and status in ("Rejected", "Duplicate"):
+		frappe.db.set_value("Commerce Import Batch", batch.name, {"status":"Cancelled","file_sha256":None})
 	return record(d, status, reason.strip())
 
 
@@ -262,13 +269,13 @@ def dashboard(staff: int = 0):
 	)
 	result = []
 	for d in rows:
-		batch = frappe.db.get_value(
+		batch = d.batch or frappe.db.get_value(
 			"Commerce Import Batch", dict(customer=d.customer, file_sha256=d.digest), "name"
 		)
 		orders = list(order_info(batch, d.customer, staff)) if batch else []
 		status = d.status
 		reason = d.reason
-		if batch and status == "Accepted":
+		if orders and status == "Accepted":
 			status = "Submitted"
 			reason = "Manual import staged. See individual orders."
 		if orders and status == "Submitted":
@@ -290,7 +297,7 @@ def dashboard(staff: int = 0):
 			events=json.loads(d.events),
 			batch=batch,
 			orders=orders,
-			manual=status in OPEN and not batch,
+			manual=status in OPEN and not orders,
 			duplicates=json.loads(d.duplicates or "[]"),
 		)
 		if staff:
@@ -306,4 +313,4 @@ def import_source(receipt: str):
 		frappe.throw("Accept this file for processing first")
 	f, _ = private_file(d)
 	f.check_permission("read")
-	return dict(customer=d.customer, source_file=f.file_url)
+	return dict(customer=d.customer, source_file=f.file_url, batch=d.batch)

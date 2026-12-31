@@ -7,6 +7,12 @@ frappe.ui.form.on('Commerce Import Batch', {
         if (!frm.is_new()) frm.add_custom_button(__('Compare items'),()=>frappe.set_route('commerce-item-review',{batch:frm.doc.name}));
         frm.add_custom_button(__('Import Center'), () => frappe.set_route('commerce-import-center'));
         if (frm.is_new()) return;
+        if (frappe.user_roles.some(role=>['System Manager','Sales Manager'].includes(role))) {
+            frm.add_custom_button(__('Upload history'),()=>window.open('/commerce-submissions?staff=1&batch='+encodeURIComponent(frm.doc.name),'_blank','noopener'));
+        }
+        if (frm.doc.status==='Pending') {
+            frm.set_intro(__('Uploaded → Check upload history for customer submission → Process accepted file in Import Center → Verify orders'),'orange');
+        }
         const {message} = await frappe.call('commerce_studio_360.workflow.trace',
             {doctype: frm.doctype, name: frm.doc.name});
         const links = message.map(([dt, key, status]) =>

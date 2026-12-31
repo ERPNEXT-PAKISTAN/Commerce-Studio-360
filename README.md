@@ -194,7 +194,11 @@ Expect `checks_passed` to be true, an empty findings list and two passing tests.
 
 ## Trace uploaded orders
 
-A customer gets an upload receipt first. After staging, open **Batch report** from the receipt, the customer portal or My uploads. One file can contain multiple orders. Files awaiting manual review may have only a receipt.
+When a customer saves a private file, **Upload and extract** shows its pending batch number and upload receipt. Each distinct file keeps that batch through submission and order review. Selecting a local file alone does not send it to the server. An identical upload points to the original batch.
+
+Search by batch, receipt, order number or file in **My uploads** at `/commerce-submissions`. Company reviewers can use `/commerce-submissions?staff=1` to search by customer too. Expand history for decisions, select **View items** for the report or resume an open file with **Review file**. A pending number does not mean the customer has submitted the order.
+
+After a site backup, an administrator can link older open receipts with verified private files by running `bench --site site1.local execute commerce_studio_360.upload_batch.backfill`. This creates pending batches where needed and does not submit orders.
 
 - Customer report at `/commerce-batch-report` uses the signed-in Customer.
 - Sales Managers and System Managers can open `/commerce-batch-report?staff=1` from the Import Center, Commerce Import Batch or Commerce Order. Filter by Customer ID, batch, Commerce Order, external order ID or tracking number.

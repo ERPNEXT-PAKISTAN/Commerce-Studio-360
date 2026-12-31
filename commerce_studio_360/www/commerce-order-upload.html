@@ -13,14 +13,15 @@
 {% else %}
 <div class="hero"><div><span class="eyebrow">RESELLER PORTAL</span><h1>Submit orders</h1>{{ customer|e }} · Private uploads</div>
 </div>
+<p class="note">Upload → Check items → Submit for review → Company verifies and approves → Track dispatch</p>
 <section class="panel">
 <div class="rowbar"><h2 class="grow">1 &nbsp; Choose attachments</h2><a href="/assets/commerce_studio_360/orders-template.csv" download>Download CSV template ↓</a></div>
 <div class="drop rowbar"><button id="pick">Choose files</button><input type="file" accept=".pdf,.xlsx,.csv,.png,.jpg,.jpeg,.webp" multiple hidden id="c360-files">
 <div class="grow"><b>Drop files here or browse</b><small>PDF, Excel (.xlsx), CSV, JPG, PNG or WebP. Large PDFs use background preview. Keep this page open to see progress. Images are converted to private PDFs for OCR.</small></div></div>
-<p class="muted">Extracting files or previewing a spreadsheet saves a private copy visible to company reviewers. Keep matching labels and packing slips in one PDF. Each file is processed separately. Use View for the original and Extract to check the detected orders.</p>
+<p class="muted">Each file gets a batch number when saved. Select the number to track it in My uploads. Keep matching labels and packing slips in one PDF. Each file is processed separately. Upload and extract saves private copies for company reviewers. Submission is a separate step.</p>
 <label><input type="checkbox" id="select-all"> Select all pending files</label>
 <div id="file-list"></div>
-<div class="rowbar tools"><button id="c360-upload" disabled>Extract selected files</button><span id="selection" class="muted"></span></div>
+<div class="rowbar tools"><button id="c360-upload" disabled>Upload and extract selected files</button><span id="selection" class="muted"></span></div>
 <p class="tools"><a href="/commerce-submissions">Check receipts, duplicates or request manual review →</a></p><div id="c360-message" hidden role="status" class="note"></div>
 </section>
 <div id="review-heading" hidden><h2>2 &nbsp; Check the extracted orders</h2>Compare the source with each order. Edit any incorrect details before sending.</div>
@@ -33,7 +34,7 @@
 <dialog id="source-modal"><div class="rowbar"><strong class="grow"></strong><button class="light">Close</button></div><div class="viewer"></div></dialog>
 <script src="/assets/commerce_studio_360/js/pdf_transfer.js"></script>
 <script src="/assets/commerce_studio_360/js/parcel_links.js?v=2"></script>
-<script src="/assets/commerce_studio_360/js/customer_upload.js?v=5"></script>
+<script src="/assets/commerce_studio_360/js/customer_upload.js?v=6"></script>
 {% endif %}
 </div>
 {% if show_navigation %}{{ portal_nav.pager('order-upload') }}{% endif %}

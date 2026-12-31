@@ -15,14 +15,22 @@
    return (await res.json()).message;
  }
  function say(s,warn=false){const m=$('#c360-message');m.hidden=false;m.textContent=s;m.classList.toggle('warn',warn)}
+ function trace(e,saved){
+   e.batch=saved.batch;
+   const line=e.status.closest('.fileline'),name=line.querySelector('.grow b');
+   const link=document.createElement('a');
+   link.textContent=saved.batch||saved.receipt;
+   link.href='/commerce-submissions?'+(saved.batch?'batch='+encodeURIComponent(saved.batch):'receipt='+encodeURIComponent(saved.receipt));
+   link.title='Track this upload in My uploads';
+   name.replaceChildren(link);
+   line.querySelector('.grow small').textContent=e.file.name+' · '+size(e.file.size)+' · '+saved.receipt;
+ }
  async function save(e){
    if(!e.saved){
      const data=new FormData();data.append('file',e.file);
      const large=fmt(e.file.name)==='pdf'&&e.file.size>CommercePDF.chunkSize;
      e.saved=(large?CommercePDF.upload(e.file,1,msg=>e.status.textContent=msg):api('submissions.upload',data)).then(saved=>{
-       const link=document.createElement('a');
-       link.textContent=saved.receipt+' · Status';link.href='/commerce-submissions?receipt='+encodeURIComponent(saved.receipt);
-       e.status.parentNode.append(link);return saved;
+       trace(e,saved);return saved;
      }).catch(err=>{e.saved=null;throw err});
    }
    return e.saved;
@@ -121,7 +129,7 @@
    const lines=a.orders.reduce((n,o)=>n+o.items.length,0);
    const info=a.pages.length?a.pages.map(p=>'Page '+p.page+' · '+p.kind+' · '+p.extraction_method+' · '+p.barcodes.length+' codes').join(' / '):
      a.row_count+' data rows · '+Object.keys(a.mapping).length+' mapped columns';
-   card.innerHTML='<div class="rowbar"><h2 class="grow">'+esc(e.file.name)+'</h2><span class="pill">'+a.orders.length+' orders</span><span class="pill line-count">'+lines+' items</span><span class="pill units"></span><span class="pill match-total"></span></div><small>'+esc(info)+'</small>'+
+   card.innerHTML='<div class="rowbar"><h2 class="grow">'+esc(e.batch||e.file.name)+'</h2><span class="pill">'+a.orders.length+' orders</span><span class="pill line-count">'+lines+' items</span><span class="pill units"></span><span class="pill match-total"></span></div><small>'+esc(e.file.name+' · '+info)+'</small>'+
     '<div class="split"><div class="source"><div class="rowbar"><b class="grow">Source attachment</b><button class="light">Expand</button></div><div class="viewer"></div></div>'+
     '<div class="review">'+a.orders.map(orderHTML).join('')+'</div></div>';
    card.querySelector('.viewer').innerHTML=await source(e);
@@ -277,16 +285,15 @@
    try{
      busy=true;update();say('Opening private attachment…');
      const saved=await api('resume_upload.resume',{receipt});
-     const blob=await api('submissions.attachment',{receipt},true);
+     const pdf=fmt(saved.file_name)==='pdf';
+     const blob=pdf?await api('submissions.attachment',{receipt},true):null;
      busy=false;
-     add([new File([blob],saved.file_name,{type:'application/pdf'})]);
+     add([pdf?new File([blob],saved.file_name,{type:'application/pdf'}):{name:saved.file_name,size:saved.file_size}]);
      const e=entries[0];
      e.saved=Promise.resolve(saved);
-     const link=document.createElement('a');
-     link.href='/commerce-submissions?receipt='+encodeURIComponent(receipt);
-     link.textContent=receipt+' · Status';e.status.parentNode.append(link);
+     trace(e,saved);
      await run(false);
-   }catch{say('Could not resume this PDF. Check My uploads & status.',true)}
+   }catch{say('Could not resume this file. Check My uploads & status.',true)}
    finally{busy=false;update()}
  }
  if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',start);else start();

@@ -1,4 +1,5 @@
 {% extends "templates/web.html" %}
+{% block footer %}{% endblock %}
 {% set full_width = true %}
 {% block page_content %}
 {% import "templates/includes/commerce_portal_nav.html" as portal_nav %}
@@ -22,18 +23,49 @@
 #receipts .detail{padding-top:15px;border-top:1px solid #e3dfea;margin-top:12px}
 #receipts .buttons{margin-top:12px}
 #receipts .buttons a{color:#00726a;font-weight:600}
+#receipts #results{max-height:88vh;overflow:auto;border:1px solid #dedee8;border-radius:13px}
+#receipts #results table{white-space:normal;table-layout:fixed}
+#receipts #results td{vertical-align:top;overflow-wrap:anywhere}
+#receipts #results th{z-index:2;padding:13px 10px}
+#receipts #results th:last-child{width:24%}
+#receipts #results tbody:nth-child(odd){background:#f6f8fb}
+#receipts #results tr{background:transparent}
+#receipts #results .upload-main td{border-bottom:none;padding:14px 10px 5px}
+#receipts #results .upload-main td:first-child b{color:#006f68;font-size:15px}
+#receipts #results .buttons{margin:0;gap:6px}
+#receipts #results button{font-size:12px;padding:7px 9px}
+#receipts #results .buttons a{padding:6px}
+#receipts #results td>details{padding:0;margin:0;border:0}
+#receipts #results summary{color:#594366;padding:4px 0;font-weight:500}
+#receipts #results .upload-main small{margin-top:4px}
+#receipts #results .detail button{margin:6px}
+#receipts .metrics button[aria-pressed=true]{background:#08695f;color:white}
+@media(max-width:1050px){
+ #receipts #results :is(table,tbody,tr,td){display:block}
+ #receipts #results thead{display:none}
+ #receipts #results .upload-main{display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}
+ #receipts #results .upload-main td:before{content:attr(data-label);display:block;color:#675370;font-size:12px;font-weight:600;margin-bottom:4px}
+ #receipts #results .upload-main td:last-child{grid-column:1/-1}
+}
+#receipts .journey{display:flex;align-items:center;flex-wrap:wrap;gap:6px;margin:4px 0;padding:0;list-style:none}
+#receipts .journey li{padding:5px 10px;border-radius:8px;background:#eeedf4;color:#64617a;font-size:13px;font-weight:600}
+#receipts .journey li:not(:last-child)::after{content:" →";margin-left:5px}
+#receipts .journey .passed{background:#def5ef;color:#056156}
+#receipts .journey [aria-current]{background:#593762;color:#fff}
+#receipts .next-step{padding:7px 0;color:#493459;font-weight:600}
+#receipts #results .buttons a:first-child{background:#e1f4ef;border-radius:8px}
 </style>
 <div id="c360-portal"><div id="receipts" data-staff="{{ 1 if staff else 0 }}">
 <div class="hero"><div><span class="eyebrow">COMMERCE STUDIO 360</span><h1>{{ title|e }}</h1>{% if staff %}Company review · Customer attachments{% else %}{{ customer|e }} · Your private attachments{% endif %}</div>
 {% if staff %}<a href="/commerce-batch-report?staff=1">Batch report</a><a href="/desk/commerce-register">Order register</a><a href="/desk/commerce-import-center">Import Center</a>
 {% endif %}</div>
 <div class="metrics"></div>
-<div class="rowbar"><input type="search" class="grow" placeholder="File, receipt, customer or order" aria-label="Search uploads"><select aria-label="Status"></select><label>From <input type="date" id="from"></label><label>To <input type="date" id="to"></label><button id="refresh">Refresh</button></div>
+<div class="rowbar"><input type="search" class="grow" placeholder="Batch, receipt, file, order or customer" aria-label="Search uploads"><select aria-label="Status"></select><label>From <input type="date" id="from"></label><label>To <input type="date" id="to"></label><button id="refresh">Refresh</button></div>
 <div class="note" role="status" id="info">Loading…</div>
 <div id="results"></div>
 <dialog id="source-modal"><div class="rowbar"><b class="grow"></b><button class="light">Close</button></div><div class="viewer"></div></dialog>
 </div></div>
-<script src="/assets/commerce_studio_360/js/submissions.js?v=3"></script>
+<script src="/assets/commerce_studio_360/js/submissions.js?v=6"></script>
 {% endif %}
 {% if show_navigation %}{{ portal_nav.pager('submissions') }}{% endif %}
 {% endblock %}
