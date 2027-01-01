@@ -62,7 +62,7 @@
 <table>
 <thead><tr>{% for heading in ['Item name','Qty','Customer','Order / batch','Order status','Order PDF','Print status'] %}<th scope="col">{{ heading }}</th>{% endfor %}</tr></thead>
 {% for g in groups %}
-<tbody class="block">
+<tbody>
 <tr><th colspan="7" scope="rowgroup"><div class="group-title">
 <strong>{{ (g.label if group=='customer' else (g.rows[0][1].erp_name or 'Unmatched'))|e }}</strong>
 <span>{{ g.orders|length }} {{ 'order' if g.orders|length == 1 else 'orders' }}</span><b>Qty · {{ '%g'|format(g.qty) }}</b>
