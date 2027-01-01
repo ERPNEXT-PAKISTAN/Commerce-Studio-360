@@ -39,20 +39,27 @@ def run():
 				and not frappe.db.has_column(dt, field)
 			):
 				gaps.append(f"Missing field {dt}.{field}")
-	for dt, key in [("Workspace", "links"), ("Sidebar", "items")]:
+	sections = (
+		"commerce-dashboard",
+		"commerce-register",
+		"commerce-dispatch",
+		"commerce-settlements",
+		"commerce-claims",
+		"commerce-trends",
+		"commerce-setup",
+	)
+	for page in sections:
+		if not frappe.db.exists("Page", page):
+			gaps.append(f"Missing Desk page {page}")
+	for dt, key, kind in [("Workspace", "shortcuts", "type"), ("Sidebar", "items", "link_type")]:
 		if not frappe.db.exists(dt, "Commerce Studio 360"):
 			gaps.append(f"Missing {dt}")
 			continue
-		links = {r.link_to for r in frappe.get_doc(dt, "Commerce Studio 360").get(key)}
-		for link in (
-			"Commerce Store",
-			"Commerce Submission",
-			"Commerce Payout Statement",
-			"Commerce Sync Log",
-			"Commerce Customer Alert",
-		):
-			if link not in links:
-				gaps.append(f"Missing {dt} link to {link}")
+		rows = frappe.get_doc(dt, "Commerce Studio 360").get(key)
+		links = {row.link_to for row in rows if row.get(kind) == "Page"}
+		for page in sections:
+			if page not in links:
+				gaps.append(f"Missing {dt} link to {page}")
 	for method, freq in [
 		("alerts.daily", "Daily"),
 		("sync.hourly", "Hourly"),

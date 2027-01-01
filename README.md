@@ -4,6 +4,22 @@ Bring marketplace orders into **ERPNext v16** from a reseller upload, a spreadsh
 
 ![Marketplace intake paths and order review](docs/intake.svg)
 
+## Find your work
+
+Open **Commerce Studio 360 → Order Center** to import orders, review uploads by batch, compare items and approve orders for draft creation. Switch between list and board views without leaving the page.
+
+| Company section | What to do |
+| --- | --- |
+| Dashboard | Filter by stage, missing items, missing prices or duplicate tracking numbers. |
+| Order Center | Review batches, check orders and create Sales Order drafts. |
+| Dispatch Center | Print courier PDFs, verify packing and record handover. |
+| Finance | Review invoices, payments, margins and settlements. |
+| Returns & Claims | Follow open claims and recoveries. |
+| Reports | Group by item, customer or period and export CSV or print. |
+| Settings | Find customer and item records, integrations, templates and import history. |
+
+Access depends on ERPNext roles. Customers use **My Orders** and **Accounts** from `/portal`. After an update, refresh Desk and confirm the seven company shortcuts as a System Manager.
+
 ## Update an existing client server
 
 If Commerce Studio 360 is already installed, use **update**. Skip the fresh installation steps. Replace `site1.local` with the actual site directory name. Run as the bench owner during an approved maintenance window. Check the [system requirements](#client-server-requirements) first.
