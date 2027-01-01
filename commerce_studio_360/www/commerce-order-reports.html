@@ -21,23 +21,23 @@
 .co-list :is(input,select){width:100%;margin-top:5px}
 .co-list .numbers{margin:20px 0}
 .co-list .numbers b{padding:8px 14px;border-radius:9px;color:#175c57;background:#e5f5f1}
-.co-list .block{margin:18px 0;border:1px solid #dfe6ed;border-radius:14px;overflow:hidden}
-.co-list .group-title{background:#edf1f8;padding:14px;border-top:4px solid #277e7a}
+.co-list .grid{margin:18px 0;border:1px solid #dfe6ed;border-radius:14px;overflow:hidden}
+.co-list .group-title{background:#edf1f8;padding:14px;border-left:4px solid #277e7a}
 .co-list .group-title strong{margin-right:auto;font-size:16px;overflow-wrap:anywhere}
 .co-list .grid{max-height:80vh;overflow:auto}
-.co-list table{width:100%;table-layout:fixed}
-.co-list th{background:#503659;color:white;position:sticky;top:0}
-.co-list th:first-child{width:23%}
+.co-list table{width:100%;min-width:940px;table-layout:fixed;border-collapse:separate;border-spacing:0}
+.co-list thead th{background:#503659;color:white;position:sticky;top:0;z-index:2}
+.co-list tbody th{padding:0;text-align:left}
+.co-list thead th:first-child{width:23%}
 .co-list th:nth-child(2){width:8%}
 .co-list :is(th,td){padding:12px 10px;vertical-align:top;overflow-wrap:anywhere}
 .co-list tr:nth-child(even){background:#f6f9fb}
 .co-list small{display:block;color:#54627c;margin:4px 0}
 .co-list .tag{padding:5px 9px;border-radius:8px}
 @media(max-width:950px){
-.co-list :is(table,tbody){display:block}
-.co-list thead{display:none}
-.co-list tr{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));border-bottom:2px solid #dee7ef}
-.co-list td:before{content:attr(data-label);display:block;font-size:12px;color:#705375;font-weight:600;margin-bottom:4px}
+.co-list .group-title{justify-content:flex-start}
+.co-list .group-title strong{margin-right:0}
+.co-list .grid{max-width:100%}
 }
 </style>
 <div class="ca co-list">
@@ -57,13 +57,18 @@
 <button>Filter</button><a href="?group={{ group }}{% if staff %}&amp;staff=1{% endif %}">Reset</a>
 </form>
 <div class="numbers"><b>{{ total_orders }} orders</b><b>{{ total_lines }} lines</b><b>Qty · {{ '%g'|format(total_qty) }}</b>Opening a PDF does not confirm printing.</div>
+{% if groups %}
+<div class="grid" tabindex="0" role="region" aria-label="{{ title|e }}">
+<table>
+<thead><tr>{% for heading in ['Item name','Qty','Customer','Order / batch','Order status','Order PDF','Print status'] %}<th scope="col">{{ heading }}</th>{% endfor %}</tr></thead>
 {% for g in groups %}
-<div class="block"><div class="group-title"><strong>{{ g.label|e }}</strong><span>{{ g.orders|length }} orders</span><b>Qty · {{ '%g'|format(g.qty) }}</b></div>
-<div class="grid"><table><thead><tr><th>Item / uploaded SKU</th><th>Qty</th><th>Customer</th><th>Order / batch</th><th>Order status</th><th>Order PDF</th><th>Print status</th></tr></thead>
-<tbody>{% for o,line in g.rows %}<tr>
-<td data-label="Item"><b>{{ (line.item_code or 'Unmatched')|e }}</b>
-{% if line.erp_name and line.erp_name!=line.item_code %}<small>{{ line.erp_name|e }}</small>{% endif %}
-<small>{{ (line.product_name or '')|e }}</small><small>{{ (line.sku or '')|e }}</small></td>
+<tbody class="block">
+<tr><th colspan="7" scope="rowgroup"><div class="group-title">
+<strong>{{ (g.label if group=='customer' else (g.rows[0][1].erp_name or 'Unmatched'))|e }}</strong>
+<span>{{ g.orders|length }} {{ 'order' if g.orders|length == 1 else 'orders' }}</span><b>Qty · {{ '%g'|format(g.qty) }}</b>
+</div></th></tr>
+{% for o,line in g.rows %}<tr>
+<td data-label="Item name"><b>{{ (line.erp_name or 'Unmatched')|e }}</b></td>
 <td data-label="Qty">{{ '%g'|format(line.qty or 0) }} {{ (line.unit or '')|e }}</td>
 <td data-label="Customer">{{ (o.customer or '—')|e }}</td>
 <td data-label="Order / batch"><a href="{% if staff %}/desk/commerce-order/{{ o.name|urlencode }}{% else %}/commerce-orders?order={{ o.name|urlencode }}#orders{% endif %}">{{ o.name|e }}</a>
@@ -72,8 +77,10 @@
 <td data-label="Order status"><span class="tag" data-state="{{ o.stage|e }}">{{ o.stage|e }}</span>{% if o.handed_over_on %}<small>Dispatched · {{ o.handed_over_on.strftime("%Y-%m-%d") }}</small>{% endif %}</td>
 <td data-label="Order PDF">{% if o.pdf %}<a target="_blank" rel="noopener" href="/api/method/commerce_studio_360.source_history.report_pdf?order={{ o.name|urlencode }}&amp;staff={{ 1 if staff else 0 }}">View PDF ↗</a>{% else %}No PDF{% endif %}</td>
 <td data-label="Print status"><span class="tag" data-state="{{ o.print_status }}">{{ o.print_status }}</span>{% if o.printed_on %}<small>{{ o.printed_on.strftime('%Y-%m-%d %H:%M') }}</small>{% endif %}</td>
-</tr>{% endfor %}</tbody></table></div></div>
-{% else %}<p>No matching orders.</p>{% endfor %}
+</tr>{% endfor %}</tbody>
+{% endfor %}
+</table></div>
+{% else %}<p>No matching orders.</p>{% endif %}
 <nav>{% if prev_url %}<a href="{{ prev_url|e }}">Previous</a>{% endif %}Page {{ page_number }}{% if next_url %}<a href="{{ next_url|e }}">Next</a>{% endif %}</nav>
 </div>
 {% if not staff %}{{ portal_nav.pager('reports') }}{% endif %}
