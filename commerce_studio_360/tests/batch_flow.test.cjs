@@ -1,0 +1,12 @@
+const assert = require('node:assert/strict');
+global.window = {};
+require('../public/js/batch_flow.js');
+const flow = window.CommerceBatchFlow;
+const orders = ['Needs review','Verified','Approved','Sales draft','Sales submitted','Packed','Awaiting payment','Complete','Rejected','Claim open'].map(stage=>({stage}));
+assert.deepEqual(orders.map(flow.step),[3,4,5,5,6,6,7,8,9,10]);
+const html=flow.render(orders);
+assert.match(html,/1 \/ 10 complete/);
+assert.match(html,/1 rejected/);
+assert.match(html,/data-flow="5".*?2 waiting/);
+assert.match(flow.render([], {manual:true}),/Customer action required/);
+assert.doesNotMatch(flow.render([],{status:'Duplicate'}),/data-flow/);

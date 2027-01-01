@@ -73,16 +73,6 @@
    }
    return {step:6,order:outstanding,next:'Company · Check Sales Order and dispatch status.'};
  }
- function journey({step,next}){
-   if(step<0)return '<div class="next-step">'+esc(next)+' · Closed for processing</div>';
-   const labels=['Upload','Submit','Process','Verify','Approve','Sales order','Dispatch','Settlement'];
-   const owner=step<2?'Customer action required':step===8?'Customer and company complete':'Customer complete → Company action';
-   return '<section class="track"><div class="rowbar"><strong class="grow">'+owner+'</strong><small>'+
-    (step===8?'Complete':'Stage '+(step+1)+' of 8')+'</small></div><ol>'+
-    labels.map((label,i)=>'<li '+(i===step?'aria-current="step"':i<step?'class="done"':'')+'><b>'+
-    (i<step?'✓':i+1)+'</b>'+label+'<small>'+(i<step?'Done':i===step?'Current':'Pending')+'</small></li>').join('')+
-    '</ol><div class="next-step">'+esc(next)+'</div></section>';
- }
  const panel=document.createElement('dialog');
  panel.id='review-panel';root.append(panel);
  function input(k,v,label){
@@ -282,7 +272,7 @@
     '<td data-label="Orders">'+(r.status==='Duplicate'?'No new orders':count?'<a href="'+report+'">'+count+' orders →</a>':'No orders yet')+
     (count?'<small>'+r.orders.slice(0,2).map(o=>link('commerce-order',o.name)).join('<br>')+(count>2?'<br>+'+(count-2)+' more':'')+'</small>':'')+'</td>'+
     '<td data-label="Actions"><div class="rowbar buttons"></div></td></tr>'+
-    '<tr><td colspan="'+(staff?6:5)+'">'+journey(state)+'<details class="detail"><summary>History and order details · '+esc(r.reason||r.status)+'</summary>'+
+    '<tr><td colspan="'+(staff?6:5)+'">'+CommerceBatchFlow.render(r.orders,r)+(state.step<0?'':'<div class="next-step">'+esc(state.next)+'</div>')+'<details class="detail"><summary>History and order details · '+esc(r.reason||r.status)+'</summary>'+
     '<small>Uploaded '+date(r.uploaded)+' · Submitted '+(r.submitted?date(r.submitted):'Not submitted')+'</small>'+
     '<div class="logrow heading"><b>Date and time</b><b>Status</b><b>Activity / decision</b></div>'+
     r.events.map(e=>'<div class="logrow"><span>'+date(e.time)+'</span><div>'+badge(e.status)+'</div><span>'+esc(e.reason)+'</span></div>').join('')+
@@ -293,9 +283,9 @@
      summary.className='batch-summary';
      const details=el.querySelector('details'),lines=details.querySelectorAll('.orderline:not(.heading)');
      const stages=r.orders.map(o=>o.stage||o.status);
-     const complete=stages.filter(x=>x==='Complete').length;
+
      const dispatched=r.orders.filter(o=>o.handed_over_on).length;
-     summary.innerHTML='<strong>'+complete+' / '+count+' complete</strong><progress max="'+count+'" value="'+complete+'"></progress>';
+
      function chip(label,n,matches){
        const b=document.createElement('button');
        b.className='light';b.dataset.state=label;b.textContent=label+' · '+n;b.disabled=!n;
@@ -310,6 +300,13 @@
      chip('All',count,()=>true);
      chip('Dispatched',dispatched,o=>!!o.handed_over_on);
      for(const stage of new Set(stages))chip(stage,stages.filter(s=>s===stage).length,(_,i)=>stages[i]===stage);
+     el.querySelectorAll('[data-flow]').forEach(b=>b.onclick=()=>{
+       const step=Number(b.dataset.flow);
+       summary.querySelectorAll('button').forEach(x=>x.setAttribute('aria-pressed','false'));
+       details.open=true;
+       lines.forEach((line,i)=>line.hidden=step!==-1&&CommerceBatchFlow.step(r.orders[i])!==step);
+       details.querySelector('.heading.orderline').scrollIntoView({block:'center'});
+     });
      details.before(summary);
    }
    const actions=el.querySelector('.buttons');

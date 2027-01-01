@@ -1,0 +1,24 @@
+:is(#receipts,#my-orders) .bf{padding:14px 16px;margin:8px 0;background:white;border:1px solid #dbe4ef;border-radius:14px;color:#203452;font-size:14px}
+.bf-top{display:flex;align-items:center;flex-wrap:wrap;gap:8px}
+.bf-top strong{margin-right:auto}
+:is(#receipts #results,#my-orders) .bf .bf-top button{padding:6px 10px;background:#e4f5ee;color:#08675b;font-size:13px;border:0;border-radius:8px}
+.bf ol{list-style:none;margin:16px 0 2px;padding:0;display:grid;grid-template-columns:repeat(8,minmax(0,1fr))}
+.bf li{text-align:center;position:relative;color:#58687e;font-size:13px;font-weight:600}
+.bf li:not(:last-child):before{content:"";position:absolute;top:17px;left:50%;width:100%;height:3px;background:#e3eaf1}
+.bf .bf-done:not(:last-child):before{background:#61b59f}
+.bf li b{position:relative;display:grid;place-items:center;margin:0 auto 7px;border-radius:50%;height:35px;width:35px;background:#eaf0f6;color:#506076}
+.bf .bf-done b{background:#107b66;color:white}
+.bf .bf-active b{background:#275bd0;color:white;box-shadow:0 0 0 4px #e1ebff}
+:is(#receipts #results,#my-orders) .bf li button{display:block;position:relative;border:0;border-radius:8px;background:transparent;padding:0;margin:0;width:100%;font:inherit;color:#1748ad;text-align:inherit}
+:is(#receipts #results,#my-orders) .bf li small{display:block;color:inherit;font-size:12px;font-weight:500;margin:3px 0}
+.bf li button small{text-decoration:underline;text-underline-offset:3px}
+#my-orders .mo-grid .bf-cell{padding:0 10px 14px;max-width:none;border-bottom:5px solid #e6edf4}
+#my-orders .bf-top button{white-space:nowrap}
+@media(max-width:950px){
+ #my-orders .bf{position:sticky;left:8px;width:calc(96vw - 42px)}
+ .bf ol{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+ .bf li:not(:last-child):before{display:none}
+ .bf li{text-align:left}
+ .bf li b{float:left;width:27px;height:27px;margin:4px 9px 0 0}
+ .bf-top strong{width:100%}
+}

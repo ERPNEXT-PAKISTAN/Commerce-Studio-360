@@ -20,7 +20,8 @@
  if(!tabs.some(b=>b.dataset.tab===tab))tab='batches';
  const states=['Under Review','Approved','Printed','Dispatched','Completed','Rejected'];
  const field=k=>form.elements.namedItem(k);
- states.forEach(s=>field('status').add(new Option(s,s)));
+ const flow=window.CommerceBatchFlow;
+ [...new Set([...states,...flow.filters.filter(Boolean)])].forEach(s=>field('status').add(new Option(s,s)));
  for(const e of form.elements)if(e.name&&params.has(e.name))e.value=params.get(e.name);
  const receipt=receipts.find(r=>r.receipt===params.get('receipt'));
  if(receipt)field('batch').value=receipt.batch||receipt.receipt;
@@ -86,6 +87,8 @@
      body+=cells([esc(original?.uploaded.slice(0,10)||rows[0]?.date),rows.length?jump('details',key,key||'Unbatched'):esc(key),
        actions||pdf(rows[0]),rows.length?done+' / '+rows.length+' completed'+small(rows.filter(o=>o.dispatch).length+' dispatched'):badge(original.status),
        '<div class="actions">'+counts+'</div>'+history,rows.length?jump('details',key,'View orders'):small(original.reason)]);
+     const chart=flow.render(rows,original);
+     body+='<tr><td class="bf-cell" colspan="6" data-key="'+esc(key)+'">'+chart+'</td></tr>';
    }
    table(['Date','Batch / receipt','Attachment','Progress','Stages & history','Next action'],body);
  }
@@ -121,7 +124,7 @@
  }
  function render(){
    const f=Object.fromEntries(new FormData(form));
-   const base=orders.filter(o=>matches(o,f)),list=base.filter(o=>!f.status||o.state===f.status);
+   const base=orders.filter(o=>matches(o,f)),list=base.filter(o=>!f.status||o.state===f.status||flow.filters[flow.step(o)]===f.status);
    $('.mo-counts').innerHTML=['',...states.slice(0,5)].map((s,i)=>'<button data-count="'+s+'" style="--accent:'+['#56456b','#995409','#365eac','#864599','#057583','#17683c'][i]+'" aria-pressed="'+(s===f.status)+'">'+(s||'Total Orders')+'<b>'+(s?base.filter(o=>o.state===s).length:base.length)+'</b></button>').join('');
    tabs.forEach(b=>{if(b.dataset.tab===tab)b.setAttribute('aria-current','page');else b.removeAttribute('aria-current')});
    $('#view-title').textContent=tabs.find(b=>b.dataset.tab===tab).textContent;
@@ -159,6 +162,14 @@
      return;
    }
    if(b.id==='refresh'){location.reload();return}
+   if('flow' in d){
+     tab='details';
+     field('batch').value=b.closest('.bf-cell').dataset.key;
+     field('status').value=flow.filters[Number(d.flow)]||'';
+     render();
+     grid.scrollIntoView({block:'start'});
+     return;
+   }
    if(d.tab)tab=d.tab;
    else if('count' in d)field('status').value=d.count;
    else if(d.go||d.stage){
