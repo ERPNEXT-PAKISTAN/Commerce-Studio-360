@@ -8,7 +8,7 @@
  const badge=s=>'<span class="pill '+color(s)+'">'+esc(s)+'</span>';
  let rows=[],url;
  async function api(method,args={}){
-   const prefix=['detail','advance','choices'].includes(method)?'submission_review':'submissions';
+   const prefix=['detail','advance','choices','batch_review'].includes(method)?'submission_review':'submissions';
    const res=await fetch('/api/method/commerce_studio_360.'+prefix+'.'+method,{method:'POST',credentials:'same-origin',
     headers:{'X-Frappe-CSRF-Token':window.frappe?.csrf_token||window.csrf_token||''},body:new URLSearchParams(args)});
    if(!res.ok){
@@ -23,10 +23,11 @@
  }
  function order(o){
    const steps=[['Staged',o.creation],['Identity verified',o.identity_verified_on],['Sales Order prepared',o.sale_date],['Printed',o.printed_on],['Packed',o.packed_on],['Handed to courier',o.handed_over_on]];
-   return '<div class="orderline"><div><b>'+link('commerce-order',o.name)+' · '+esc(o.external_order_id||'Reference pending')+'</b><small>'+esc(o.tracking_number||'Tracking pending')+'</small></div><div>'+badge(o.status)+
+   return '<div class="orderline"><div><b>'+link('commerce-order',o.name)+' · '+esc(o.external_order_id||'Reference pending')+'</b><small>'+esc(o.tracking_number||'Tracking pending')+'</small></div><div>'+badge(o.stage||o.status)+
     '<p>'+esc(o.reason)+'</p></div><div>'+steps.filter(s=>s[1]).map(s=>'<div class="event">'+date(s[1])+' · '+s[0]+'</div>').join('')+
 
     (o.sale_status?'<p>Sales Order · '+(o.sales_order?link('sales-order',o.sales_order):'')+' '+badge(o.sale_status)+'</p>':'')+
+    (o.claims||[]).map(c=>'<div>'+esc(c.name)+' · '+esc(c.request_type)+' '+badge(c.status)+' '+esc(c.refund_status)+'</div>').join('')+
     (o.documents||[]).map(d=>'<div>'+date(d.posting_date)+' · '+link(d.kind.toLowerCase().replace(' ','-'),d.name)+' '+badge(d.status)+'</div>').join('')+'</div><div class="order-action"></div></div>';
  }
  async function view(r){
@@ -64,14 +65,22 @@
    const draft=orders.find(o=>o.status==='Ready for Draft');
    if(draft)return {step:5,order:draft,next:'Company · Prepare the approved Sales Order draft.'};
    const outstanding=orders.find(o=>!o.handed_over_on);
-   return {step:outstanding?6:7,order:outstanding,next:outstanding?'Company · Check Sales Order and dispatch status.':'Courier handover recorded. Track individual shipments below.'};
+   if(!outstanding){
+     if(orders.some(o=>o.stage==='Check fulfilment'))return {step:7,order:orders.find(o=>o.stage==='Check fulfilment'),next:'Check sales order fulfilment and remaining billing.'};
+     const unpaid=orders.find(o=>!(o.documents||[]).some(d=>d.kind==='Sales Invoice'&&!d.is_return&&d.outstanding_amount<=0)||
+       o.documents.some(d=>d.kind==='Sales Invoice'&&d.outstanding_amount>0));
+     if(unpaid)return {step:7,order:unpaid,next:'Courier handover recorded · Check invoicing and outstanding payment.'};
+     if(orders.some(o=>o.claims?.some(c=>['Open','Approved'].includes(c.status))))return {step:7,next:'Payment recorded · Claim under review. See order history.'};
+     return {step:8,next:'Handover and billing complete. See history for credits and returns.'};
+   }
+   return {step:6,order:outstanding,next:'Company · Check Sales Order and dispatch status.'};
  }
  function journey({step,next}){
    if(step<0)return '<div class="next-step">'+esc(next)+' · Closed for processing</div>';
-   const labels=['Upload','Submit','Process','Verify','Approve','Sales order','Dispatch'];
-   const owner=step<2?'Customer action required':step===7?'Customer and company complete':'Customer complete → Company action';
+   const labels=['Upload','Submit','Process','Verify','Approve','Sales order','Dispatch','Settlement'];
+   const owner=step<2?'Customer action required':step===8?'Customer and company complete':'Customer complete → Company action';
    return '<section class="track"><div class="rowbar"><strong class="grow">'+owner+'</strong><small>'+
-    (step===7?'Handed over':'Stage '+(step+1)+' of 7')+'</small></div><ol>'+
+    (step===8?'Complete':'Stage '+(step+1)+' of 8')+'</small></div><ol>'+
     labels.map((label,i)=>'<li '+(i===step?'aria-current="step"':i<step?'class="done"':'')+'><b>'+
     (i<step?'✓':i+1)+'</b>'+label+'<small>'+(i<step?'Done':i===step?'Current':'Pending')+'</small></li>').join('')+
     '</ol><div class="next-step">'+esc(next)+'</div></section>';
@@ -84,26 +93,96 @@
    return '<label>'+esc(label)+'<input name="'+k+'" value="'+esc(v)+'" '+(list?'list="suggestions" autocomplete="off"':'')+
     (num?' type="number" min="0" step="any"':'')+'></label>';
  }
+ async function bulk(r,orders,page=0){
+   const request={receipt:r.receipt,selection:JSON.stringify(orders.slice(page,page+100).map(o=>({name:o.name})))};
+   const data=await api('batch_review',request);
+   const allWarehouses=new Map();
+   for(const company of new Set(data.map(d=>d.company).filter(Boolean))){
+     allWarehouses.set(company,await api('choices',{field:'warehouse',company}));
+   }
+   panel.onfocusin=panel.oninput=null;
+   panel.innerHTML='<header class="rowbar"><div class="grow"><small>'+esc(r.batch)+' · '+esc(r.customer)+'</small><h2>Quick verification</h2></div><button id="source">View attachment</button><button class="light" id="close">Close</button></header>'+
+    '<p>Check each reference against the source. Missing item matches or prices need individual review. Only selected orders move to approval.</p>'+
+    '<div class="rowbar"><label><input type="checkbox" id="all"> Select all eligible</label><label class="grow">Fill empty warehouses <select id="fill"><option value="">Choose warehouse</option>'+
+    [...allWarehouses.values()].flat().map(x=>'<option>'+esc(x.name)+'</option>').join('')+'</select></label></div>'+
+    data.map((d,i)=>{
+      const blocked=!d.company||!d.marketplace||!d.lines.length||d.lines.some(l=>!l.item_code||!(l.qty>0)||!(l.wholesale_rate>0));
+      return '<div class="quick"><label><input type="checkbox" class="pickrow" '+(blocked?'disabled':'')+'> '+esc(d.name)+'<small>Tracking · '+esc(d.tracking_number||'—')+' · Pages '+esc(d.source_pages||'—')+'</small></label><div>'+
+       d.lines.map(l=>'<strong>'+esc(l.qty)+' × '+esc(l.item_code||'Unmatched')+'</strong><small>'+esc(l.product_name)+' · Rate '+esc(l.wholesale_rate||'missing')+'</small>').join('')+
+       '</div>'+input('reference',d.external_order_id,'Order ID')+'<label>Warehouse<select class="wh"><option value="">Select…</option>'+
+       (allWarehouses.get(d.company)||[]).map(x=>'<option '+(x.name===d.warehouse?'selected':'')+'>'+esc(x.name)+'</option>').join('')+'</select></label>'+
+       '<button data-index="'+i+'" class="light">'+(blocked?'Fix details':'Details')+'</button></div>';
+    }).join('')+
+    '<footer id="moves"><label class="confirm"><input type="checkbox" id="verified"> I checked the selected order IDs, items and quantities against the customer file.</label><div role="alert"></div><div class="rowbar"><button id="save">Verify selected</button><span id="total"></span></div></footer>';
+   const q=s=>panel.querySelector(s), lines=[...panel.querySelectorAll('.quick')];
+   const selected=()=>lines.filter(row=>row.querySelector('.pickrow').checked);
+   q('#close').onclick=()=>panel.close();
+   const error=e=>q('[role=alert]').textContent=e.message;
+   q('#source').onclick=()=>view(r).catch(error);
+   q('#all').onchange=e=>lines.forEach(row=>{const c=row.querySelector('.pickrow');c.checked=!c.disabled&&e.target.checked});
+   q('#fill').onchange=e=>lines.forEach(row=>{
+     const wh=row.querySelector('.wh');
+     if(!wh.value&&[...wh.options].some(o=>o.value===e.target.value))wh.value=e.target.value;
+   });
+   panel.oninput=e=>{
+     if(e.target.id!=='verified')q('#verified').checked=false;
+   };
+   panel.onchange=()=>{
+     q('#total').textContent=selected().length+' of '+lines.length+' selected';
+     q('#all').checked=!!selected().length&&selected().length===lines.filter(row=>!row.querySelector('.pickrow').disabled).length;
+   };
+   panel.onchange();
+   for(const b of panel.querySelectorAll('[data-index]'))b.onclick=()=>{
+     if(confirm('Leave quick verification? Unsaved changes will be discarded.'))review(r,orders[page+Number(b.dataset.index)]).catch(error);
+   };
+   for(const offset of [page-100,page+100])if(offset>=0&&offset<orders.length){
+     const b=document.createElement('button');b.textContent=offset>page?'Next 100':'Previous 100';
+     b.onclick=()=>{if(confirm('Switch page and discard unsaved changes?'))bulk(r,orders,offset).catch(error)};
+     q('#moves .rowbar').append(b);
+   }
+   q('#save').onclick=async e=>{
+     const button=e.currentTarget;
+     try{
+       const selection=selected().map(row=>{
+         const d=data[lines.indexOf(row)],reference=row.querySelector('[name=reference]').value.trim(),warehouse=row.querySelector('.wh').value;
+         if(!reference||!warehouse)throw Error(d.name+' needs an order ID and warehouse.');
+         return {name:d.name,modified:d.modified,reference,warehouse,confirmed:1};
+       });
+       if(!selection.length||!q('#verified').checked)throw Error('Select eligible orders and tick the confirmation before verifying.');
+       button.disabled=true;
+       const done=await api('batch_review',{receipt:r.receipt,selection:JSON.stringify(selection),verify:1});
+       panel.close();await load();alert(done.length+' verified. Review approval next.');
+     }catch(e){error(e)}finally{button.disabled=false}
+   };
+   if(!panel.open)panel.showModal();
+   panel.scrollTop=0;
+ }
  async function review(r,o,edit=false){
    const ids={receipt:r.receipt,order:o.name};
    const d=await api('detail',ids);
    const index=r.orders.indexOf(o), approved=d.status==='Ready for Draft', reviewed=d.status==='Reviewed'&&!edit;
    const closed=d.sales_order||d.status==='Rejected', editable=!closed&&!approved&&!reviewed;
    const fields={external_order_id:'External order ID',company:'Company',warehouse:'Warehouse',selling_price_list:'Selling price list',marketplace:'Marketplace',recipient_name:'Recipient',shipping_address:'Shipping address',city:'City',postcode:'Postcode',country:'Country'};
-   panel.innerHTML='<div class="rowbar"><b class="grow">'+esc(r.batch)+' / '+esc(d.name)+' · '+(index+1)+' of '+r.orders.length+
-    '</b><button class="light" id="source">View attachment</button><button id="close">Close</button></div>'+
-    journey(progress({...r,orders:[o],status:d.status==='Rejected'?'Rejected':r.status}))+
+   panel.onchange=null;
+   panel.innerHTML='<div class="rowbar review-head"><div class="grow"><small>ORDER REVIEW</small><b>'+esc(r.batch)+' / '+esc(d.name)+' · '+(index+1)+' of '+r.orders.length+
+    '</b></div><button class="light" id="source">View attachment</button><button id="close">Close</button></div>'+
+    '<div class="mini">'+['Verify','Approve','Sales order'].map((s,i)=>'<span class="'+(i===(editable?0:reviewed?1:2)?'active':'')+'">'+(i+1)+' · '+s+'</span>').join('')+'</div>'+
     '<p>'+esc(d.customer)+' · '+badge(d.status)+' · Tracking '+esc(d.tracking_number||'—')+' · Source pages '+esc(d.source_pages||'—')+'</p>'+
-    '<fieldset '+(editable?'':'disabled')+'><div class="fields">'+Object.entries(fields).map(([k,label])=>input(k,d[k],label)).join('')+'</div>'+
+    '<fieldset '+(editable?'':'disabled')+'><h3>Order and fulfilment</h3><div class="fields">'+Object.entries(fields).slice(0,5).map(([k,label])=>input(k,d[k],label)).join('')+'</div>'+
+    '<h3>Delivery details</h3><div class="fields">'+Object.entries(fields).slice(5).map(([k,label])=>input(k,d[k],label)).join('')+'</div><h3>Items and wholesale rates</h3>'+
     '<datalist id="suggestions"></datalist>'+
     d.lines.map(line=>'<div class="line"><div><strong>'+esc(line.product_name||'Source item')+'</strong><small>'+
      esc([line.variant,line.attributes,line.external_sku,line.seller_sku,line.contribution_sku,line.barcode].filter(Boolean).join(' · '))+'</small></div>'+
      input('item_code',line.item_code,'ERPNext item')+input('qty',line.qty,'Qty')+input('wholesale_rate',line.wholesale_rate,'Wholesale rate')+'</div>').join('')+
-    (editable?'<label><input type="checkbox" id="verified"> I checked the order ID against the customer order. If missing, request it from the customer before proceeding.</label>':'')+'</fieldset>'+
-    (!closed&&!approved?'<label>Decision reason visible to customer '+(reviewed?'':'(for rejection)')+'<input id="decision" maxlength="500"></label>':'')+
+    (editable?'<label class="confirm" for="verified"><input type="checkbox" id="verified"><span>I checked the order ID against the customer order.<small>If missing, request it from the customer before proceeding.</small></span></label>':'')+'</fieldset>'+
+    (!closed&&!approved&&!editable?'<label>Decision reason visible to customer '+(reviewed?'':'(for rejection)')+'<input id="decision" maxlength="500"></label>':'')+
     '<p role="alert"></p><div class="rowbar" id="moves"></div>';
    const find=s=>panel.querySelector(s), value=(k,box=panel)=>box.querySelector('[name="'+k+'"]').value.trim();
-   const error=e=>find('[role=alert]').textContent=e.message||'Unable to complete this action. Refresh and try again.';
+   const error=e=>{
+     const notice=find('[role=alert]');
+     notice.textContent=e.message||'Unable to complete this action. Refresh and try again.';
+     notice.scrollIntoView({block:'center'});
+   };
    find('#close').onclick=()=>panel.close();
    find('#source').onclick=()=>view(r).catch(error);
    let timer;
@@ -119,7 +198,11 @@
        }catch(e){error(e)}
      },200);
    }
-   panel.onfocusin=panel.oninput=suggest;
+   panel.onfocusin=suggest;
+   panel.oninput=e=>{
+     if(e.target.name==='external_order_id')find('#verified').checked=false;
+     suggest(e);
+   };
    function add(label,fn,light=true){
      const b=document.createElement('button');b.textContent=label;if(light)b.className='light';
      b.onclick=async()=>{
@@ -133,7 +216,8 @@
      const reason=find('#decision')?.value.trim()||'', changes={};
      if(action==='Verify'){
        for(const k in fields)changes[k]=value(k);
-       if(!changes.external_order_id||!find('#verified').checked)throw Error('Enter and confirm the original external order ID.');
+       if(!changes.external_order_id)throw Error('Enter the original external order ID. The checkbox alone cannot supply it.');
+       if(!find('#verified').checked)throw Error('Tick the order ID confirmation below the items.');
        if(!changes.warehouse)throw Error('Select a warehouse for this company.');
        changes.identity_verified=1;
        changes.items=Array.from(panel.querySelectorAll('.line'),(box,i)=>({name:d.lines[i].name,item_code:value('item_code',box),qty:Number(value('qty',box)),wholesale_rate:Number(value('wholesale_rate',box))}));
@@ -152,7 +236,14 @@
      const move=approved?'Draft':reviewed?'Approve':'Verify';
      add(approved?'Create draft Sales Order':reviewed?'Approve':'Verify and save',()=>act(move),false);
      if(reviewed)add('Correct details',()=>review(r,o,true));
-     if(!approved)add('Reject order',()=>act('Reject'));
+     if(!approved)add('Reject order',()=>{
+       if(!editable)return act('Reject');
+       const reason=prompt('Reason visible to the customer');
+       if(reason===null)return;
+       const hidden=document.createElement('input');hidden.type='hidden';hidden.id='decision';hidden.value=reason;
+       panel.querySelector('#decision')?.remove();panel.append(hidden);
+       return act('Reject');
+     });
    }
    if(index>0)add('← Previous',()=>review(r,r.orders[index-1]));
    if(index+1<r.orders.length)add('Next order →',()=>review(r,r.orders[index+1]));
@@ -168,7 +259,7 @@
      r.status==='Manual review'?(staff?'Review submission':'Awaiting staff'):
      r.status==='Accepted'?(staff?'Process upload':'Accepted for processing'):
      r.status==='Duplicate'?'Check original batch':r.status==='Rejected'?'Read reason':
-     count?(state.step<6?'Company review':'Track dispatch'):'Check activity';
+     count?(state.step<6?'Company review':state.step===8?'Complete':state.step===7?'Settlement':'Track dispatch'):'Check activity';
    el.innerHTML='<tr class="upload-main"><td data-label="Batch / receipt"><b>'+primary+'</b>'+
     (r.batch?'<small>'+esc(r.receipt)+'</small>':'')+'<small>'+date(r.uploaded)+'</small></td>'+
     (staff?'<td data-label="Customer"><b>'+esc(r.customer)+'</b><small>'+esc(r.uploader)+'</small></td>':'')+
@@ -183,6 +274,30 @@
     r.events.map(e=>'<div class="logrow"><span>'+date(e.time)+'</span><div>'+badge(e.status)+'</div><span>'+esc(e.reason)+'</span></div>').join('')+
     r.duplicates.map(d=>'<div class="event">Duplicate group '+(d.index+1)+' · '+link('commerce-order',d.order)+'</div>').join('')+
     (count?'<div class="orderline heading"><b>Order / tracking</b><b>Status</b><b>Milestones</b><b>'+(staff?'Action':'')+'</b></div>'+r.orders.map(order).join(''):'')+'</details></td></tr>';
+   if(count){
+     const summary=document.createElement('div');
+     summary.className='batch-summary';
+     const details=el.querySelector('details'),lines=details.querySelectorAll('.orderline:not(.heading)');
+     const stages=r.orders.map(o=>o.stage||o.status);
+     const complete=stages.filter(x=>x==='Complete').length;
+     const dispatched=r.orders.filter(o=>o.handed_over_on).length;
+     summary.innerHTML='<strong>'+complete+' / '+count+' complete</strong><progress max="'+count+'" value="'+complete+'"></progress>';
+     function chip(label,n,matches){
+       const b=document.createElement('button');
+       b.className='light';b.textContent=label+' · '+n;b.disabled=!n;
+       b.onclick=()=>{
+         summary.querySelectorAll('button').forEach(x=>x.setAttribute('aria-pressed',String(x===b)));
+         details.open=true;
+         lines.forEach((line,i)=>line.hidden=!matches(r.orders[i],i));
+         details.querySelector('.heading.orderline').scrollIntoView({block:'center'});
+       };
+       summary.append(b);
+     }
+     chip('All',count,()=>true);
+     chip('Dispatched',dispatched,o=>!!o.handed_over_on);
+     for(const stage of new Set(stages))chip(stage,stages.filter(s=>s===stage).length,(_,i)=>stages[i]===stage);
+     details.before(summary);
+   }
    const actions=el.querySelector('.buttons');
    if(r.status==='Duplicate'&&r.batch){
      const original=rows.find(x=>x.batch===r.batch&&x.status!=='Duplicate');
@@ -192,8 +307,18 @@
        follow.textContent='Original · '+original.receipt;actions.append(follow);
      }
    }
+   if(staff&&state.step===3&&r.orders.some(o=>o.status==='Reviewed')){
+     button('Review approvals',()=>review(r,r.orders.find(o=>o.status==='Reviewed')));
+   }
+   if(staff&&state.step<5&&r.orders.some(o=>o.status==='Ready for Draft')){
+     button('Prepare approved draft',()=>review(r,r.orders.find(o=>o.status==='Ready for Draft')));
+   }
+   if(staff&&state.step===3){
+     const pending=r.orders.filter(o=>!o.sale_status&&!['Ready for Draft','Draft Created','Reviewed','Rejected'].includes(o.status));
+     button('Quick verify · '+pending.length,()=>bulk(r,pending));
+   }
    if(staff&&state.order){
-     if(state.step===6)button('Dispatch register',()=>location.href='/desk/commerce-register');
+     if(state.step>=6)button('Dispatch register',()=>location.href='/desk/commerce-register');
      else button(({3:'Verify order',4:'Review approval',5:'Prepare draft'})[state.step]+' · '+state.order.name,()=>review(r,state.order));
    }
    if(r.batch&&count){
@@ -238,6 +363,11 @@
      el.querySelectorAll('.order-action').forEach((area,i)=>{
        const o=r.orders[i];
        if(o.status==='Rejected')return;
+       if(o.sale_status){
+         const a=document.createElement('a');
+         a.href='/desk/commerce-register';a.textContent='Dispatch register';
+         area.append(a);
+       }
        const b=document.createElement('button');
        b.textContent=({'Ready for Draft':'Prepare draft',Reviewed:'Review approval','Draft Created':'Details'})[o.status]||'Verify';
        b.onclick=()=>review(r,o).catch(e=>alert(e.message));

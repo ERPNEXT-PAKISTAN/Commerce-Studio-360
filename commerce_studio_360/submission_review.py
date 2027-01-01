@@ -146,3 +146,46 @@ def choices(field: str, query: str = "", company: str = ""):
 		or_filters={key: ["like", f"%{query[:80]}%"] for key in fields},
 		limit_page_length=25,
 	)
+
+
+@frappe.whitelist(methods=["POST"])
+def batch_review(receipt: str, selection: str, verify: int = 0):
+	"""Read or verify a selection in one transaction. Never approve here."""
+	rows = frappe.parse_json(selection)
+	if not isinstance(rows, list) or not 1 <= len(rows) <= 100:
+		frappe.throw("Select 1–100 orders.")
+	if len({row["name"] for row in rows}) != len(rows):
+		frappe.throw("Each order can only be selected once.")
+	result = []
+	for row in rows:
+		name = row["name"]
+		d = detail(receipt, name)
+		if d["sales_order"] or d["status"] in ("Rejected", "Reviewed", "Ready for Draft", "Draft Created"):
+			frappe.throw(f"{name} is no longer awaiting verification. Refresh the inbox.")
+		if not verify:
+			result.append(d)
+			continue
+		if row.get("confirmed") != 1:
+			frappe.throw("Confirm the selected order IDs first.")
+		warehouse = row.get("warehouse") or d["warehouse"]
+		if not warehouse or not frappe.db.exists(
+			"Warehouse", dict(name=warehouse, company=d["company"], disabled=0, is_group=0)
+		):
+			frappe.throw(f"Choose a valid warehouse for {name}.")
+		if (
+			not d["marketplace"]
+			or not d["lines"]
+			or any(not line["item_code"] or (line["wholesale_rate"] or 0) <= 0 for line in d["lines"])
+		):
+			frappe.throw(f"Check marketplace, items and wholesale prices on {name}.")
+		changes = dict(
+			warehouse=warehouse,
+			external_order_id=row.get("reference", "").strip(),
+			identity_verified=1,
+			items=d["lines"],
+		)
+		outcome = advance(receipt, name, row["modified"], "Verify", frappe.as_json(changes))
+		if outcome["status"] != "Reviewed":
+			frappe.throw(f"Review {name} individually. No orders were verified.")
+		result.append(name)
+	return result

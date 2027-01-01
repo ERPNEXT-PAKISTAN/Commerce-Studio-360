@@ -55,3 +55,17 @@ class TestInlineReview(TestCase):
 			for version, action in (("old", "Verify"), ("v1", "Draft"), ("v1", "Verify")):
 				with self.assertRaises(frappe.ValidationError):
 					review.advance("R", "O", version, action)
+
+	def test_bulk_requires_explicit_confirmation_and_unique_selection(self):
+		from commerce_studio_360 import submission_review as review
+
+		with (
+			patch.object(
+				review, "detail", return_value={"status": "Needs Identity Review", "sales_order": None}
+			),
+			patch.object(review, "advance") as advance,
+		):
+			for selection in ([], [{"name": "A"}], [{"name": "A"}, {"name": "A"}]):
+				with self.assertRaises(frappe.ValidationError):
+					review.batch_review("R", frappe.as_json(selection), 1)
+			advance.assert_not_called()

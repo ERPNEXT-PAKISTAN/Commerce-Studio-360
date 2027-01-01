@@ -66,6 +66,50 @@ def statement(customer, start, end):
 	return list(accounts.values())
 
 
+def add_traces(orders, sales, deliveries, invoices, payments, ledger):
+	"""Follow only submitted vouchers already scoped to the portal customer."""
+	refs = defaultdict(set)
+	for row in orders:
+		if row.confirmed:
+			refs[("Sales Order", row.confirmed)].add((row.import_batch or "", row.name))
+	for kind, rows, field in (
+		("Delivery Note", deliveries, "against_sales_order"),
+		("Sales Invoice", invoices, "sales_order"),
+		("Payment Entry", payments, "reference_name"),
+	):
+		if not rows:
+			continue
+		payment = kind == "Payment Entry"
+		child = "Payment Entry Reference" if payment else kind + " Item"
+		fields = ["parent", field] + (
+			["reference_doctype"] if payment else ["delivery_note"] if kind == "Sales Invoice" else []
+		)
+		for line in frappe.get_all(
+			child,
+			filters={"parenttype": kind, "parent": ["in", [r.name for r in rows]]},
+			fields=fields,
+			limit_page_length=0,
+		):
+			dst = refs[(kind, line.parent)]
+			dst.update(refs.get((line.reference_doctype if payment else "Sales Order", line[field]), ()))
+			if line.get("delivery_note"):
+				dst.update(refs.get(("Delivery Note", line.delivery_note), ()))
+		for row in rows:
+			if row.get("return_against"):
+				refs[(kind, row.name)].update(refs.get((kind, row.return_against), ()))
+	for kind, rows in (
+		("Sales Order", sales),
+		("Delivery Note", deliveries),
+		("Sales Invoice", invoices),
+		("Payment Entry", payments),
+	):
+		for row in rows:
+			row.trace = sorted(refs.get((kind, row.name), ()))
+	for group in ledger:
+		for entry in group["rows"]:
+			entry["trace"] = sorted(refs.get((entry["kind"], entry["reference"]), ()))
+
+
 def account_data(start=None, end=None):
 	customer = _portal_customer()
 	start, end = date_range(start, end)
@@ -73,7 +117,7 @@ def account_data(start=None, end=None):
 	invoices = listed(
 		"Sales Invoice",
 		filters,
-		"name company posting_date due_date status currency grand_total outstanding_amount party_account_currency is_return",
+		"name company posting_date due_date status currency grand_total outstanding_amount party_account_currency is_return return_against",
 		"posting_date desc, creation desc",
 	)
 	balances = defaultdict(Decimal)
@@ -101,12 +145,15 @@ def account_data(start=None, end=None):
 		"transaction_date desc",
 	)
 	delivery = listed(
-		"Delivery Note", filters, "name company posting_date status is_return", "posting_date desc"
+		"Delivery Note",
+		filters,
+		"name company posting_date status is_return return_against",
+		"posting_date desc",
 	)
 	orders = listed(
 		"Commerce Order",
 		{"customer": customer},
-		"name import_batch external_order_id marketplace sales_order carrier tracking_number shipment_status shipment_updated handed_over_on packed_on order_date creation status",
+		"name import_batch external_order_id marketplace sales_order carrier tracking_number shipment_status shipment_updated handed_over_on printed_on packed_on order_date creation status",
 		"creation desc",
 	)
 	confirmed = {s.name: s for s in sales}
@@ -127,10 +174,25 @@ def account_data(start=None, end=None):
 			else "Under review"
 		)
 		row.confirmed = sale.name if sale else ""
-	claims = listed("Commerce Claim", {"customer": customer}, "name status", "creation desc")
+	ledger = statement(customer, start, end)
+	add_traces(orders, sales, delivery, invoices, payments, ledger)
+	from commerce_studio_360.batch_progress import stage, summarize
+
+	claims = listed("Commerce Claim", {"customer": customer}, "name status commerce_order", "creation desc")
+	by_order = defaultdict(list)
+	for invoice in invoices:
+		for _, order in invoice.trace:
+			by_order[order].append(invoice)
+	claim_map = defaultdict(list)
+	for claim in claims:
+		claim_map[claim.commerce_order].append(claim)
+	for row in orders:
+		sale = confirmed.get(row.sales_order)
+		row.stage = stage(row, sale.status if sale else None, by_order[row.name], claim_map[row.name])
 	return dict(
 		customer=customer,
 		orders=orders,
+		batches=summarize(orders),
 		sales=sales,
 		invoices=invoices,
 		payments=payments,
@@ -138,7 +200,7 @@ def account_data(start=None, end=None):
 		outstanding=[dict(company=k[0], currency=k[1], value=v) for k, v in balances.items()],
 		pending=sum(r.progress == "Under review" for r in orders),
 		open_claims=sum(c.status in ("Open", "Approved") for c in claims),
-		ledger=statement(customer, start, end),
+		ledger=ledger,
 		start=str(start or ""),
 		end=str(end),
 		query=urlencode(dict(start=str(start or ""), end=str(end))),

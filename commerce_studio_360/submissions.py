@@ -209,7 +209,23 @@ def order_info(batch, customer, staff):
 		fields="name external_order_id status creation identity_verified_on printed_on packed_on handed_over_on tracking_number sales_order".split(),
 		order_by="creation asc",
 	)
+	from commerce_studio_360.recovery import refunds
+	from commerce_studio_360.batch_progress import stage
+
+	by_order = {}
+	if rows:
+		claims = frappe.get_all(
+			"Commerce Claim",
+			filters={"customer": customer, "commerce_order": ["in", [row.name for row in rows]]},
+			fields=["name", "customer", "commerce_order", "request_type", "status", "credit_note"],
+			limit_page_length=0,
+		)
+		refunds(claims, staff=staff)
+		for claim in claims:
+			claim.pop("credit_note", None)
+			by_order.setdefault(claim.commerce_order, []).append(claim)
 	for r in rows:
+		r.claims = by_order.get(r.name, [])
 		if staff and not frappe.has_permission("Commerce Order", "read", r.name):
 			continue
 		sale = (
@@ -247,10 +263,12 @@ def order_info(batch, customer, staff):
 						for doc in frappe.get_all(
 							dt,
 							filters=dict(name=["in", names], customer=customer, docstatus=1),
-							fields=["name", "posting_date", "status"],
+							fields=["name", "posting_date", "status", "is_return"]
+							+ (["outstanding_amount"] if dt == "Sales Invoice" else []),
 						):
 							doc.kind = dt
 							r.documents.append(doc)
+		r.stage = stage(r, r.sale_status, [d for d in r.documents or [] if d.kind == "Sales Invoice"], r.claims)
 		yield r
 
 

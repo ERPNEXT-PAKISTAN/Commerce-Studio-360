@@ -63,7 +63,7 @@ class CommerceOrder(Document):
 			return
 		if not self.flags.approve_review and self.status in ("Ready for Draft", "Draft Created"):
 			self.status = "Needs Review"
-		if old and old.identity_verified and any(old.get(k) != self.get(k) for k in ("company", "customer", "marketplace", "external_order_id")):
+		if old and old.identity_verified and not self.flags.confirmed_in_review and any(old.get(k) != self.get(k) for k in ("company", "customer", "marketplace", "external_order_id")):
 			self.identity_verified = 0
 		if self.external_order_id and not self.marketplace:
 			self.marketplace = "Direct"

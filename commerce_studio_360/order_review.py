@@ -27,6 +27,10 @@ def save_review(name: str, modified: str, values: dict | str):
                 if key in data:
                     item.set(key, data[key])
             item.idx = len(doc.items)
+    if values.get("identity_verified") == 1 and (values.get("external_order_id") or "").strip():
+        doc.flags.confirmed_in_review = True
+        doc.identity_verified_by = frappe.session.user
+        doc.identity_verified_on = frappe.utils.now_datetime()
     doc.save()
     if doc.status == 'Needs Review' and doc.identity_verified and doc.identity_key:
         if not doc.warehouse:
