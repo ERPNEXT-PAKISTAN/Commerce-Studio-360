@@ -3,6 +3,7 @@ frappe.CommerceDay = class {
         const page=frappe.ui.make_app_page({parent:wrapper,title,single_column:true});
         page.set_secondary_action('Refresh',()=>this.load(),'refresh');
         this.root=$('<div class="co-ops co-day">').appendTo(page.main);
+        $('<nav><a href="/desk/commerce-dashboard">Overview</a><a class="current">Daily calendar</a></nav>').insertBefore(this.root).wrap('<div class="co-ops"></div>');
         this.day=frappe.datetime.get_today();
     }
     async load(){

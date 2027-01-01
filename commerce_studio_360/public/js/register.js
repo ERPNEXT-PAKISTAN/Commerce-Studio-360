@@ -5,9 +5,53 @@ frappe.CommerceRegister = class extends frappe.CommerceOperations {
             this.selects.shipment_status=$('<select class="form-control" aria-label="Shipment status">').appendTo(this.filters);
             this.selects.carrier=$('<select class="form-control" aria-label="Courier">').appendTo(this.filters);
         }
-        if(this.route==='commerce-register' && frappe.user_roles.some(role=>['System Manager','Sales Manager'].includes(role))){
-            $('<a class="btn btn-default" target="_blank" rel="noopener" href="/commerce-order-reports?staff=1&group=item">By item</a>').appendTo(this.filters);
-            $('<a class="btn btn-default" target="_blank" rel="noopener" href="/commerce-order-reports?staff=1&group=customer">By customer</a>').appendTo(this.filters);
+        this.boardMode=this.route!=='commerce-register';
+        if(this.route==='commerce-dispatch'){
+            this.nav.append('<a class="current">Dispatch</a><a href="/desk/commerce-register">Order Center</a>');
+        }else{
+            this.nav.append('<a href="/desk/commerce-import-center">＋ Import orders</a>');
+            const panel=$('<div hidden>').insertAfter(this.nav);
+            const views={
+                'Batches':'/commerce-submissions?staff=1',
+                'Order details':'/commerce-batch-report?staff=1',
+                'Review & approve':'',
+                'By item':'/commerce-order-reports?staff=1&group=item',
+                'By customer':'/commerce-order-reports?staff=1&group=customer',
+                'Documents':'/desk/commerce-order'
+            };
+            for(const [title,url] of Object.entries(views)){
+                if(url.startsWith('/desk/')){
+                    this.nav.append($('<a>').attr('href',url).text(title));
+                    continue;
+                }
+                const tab=$('<button>').text(title).attr('aria-pressed',!url).appendTo(this.nav);
+                tab.click(()=>{
+                    this.nav.find('button').attr('aria-pressed',false);
+                    tab.attr('aria-pressed',true);
+                    this.root.children().not(this.nav).not(panel).toggle(!url);
+                    panel.empty().prop('hidden',!url);
+                    if(url){
+                        const frame=$('<iframe class="co-staff-panel">').attr({title,src:url});
+                        frame.on('load',()=>{
+                            const doc=frame[0].contentDocument;
+                            if(!doc?.querySelector('.br360,.ca.co-list,#receipts'))return;
+                            const style=doc.createElement('style');
+                            style.textContent=`
+                                .navbar,.web-footer,#receipts>.hero,.br360>.bar,.br360>.bar+.paging,
+                                .ca.co-list>header,.ca.co-list .group-switch{display:none!important}
+                                .page_content,.page-content-wrapper{padding-top:0!important}
+                            `;
+                            doc.head.append(style);
+                            doc.addEventListener('click',event=>{
+                                const link=event.target.closest('a[href^="/desk/"]');
+                                if(link&&!link.target)link.target='_top';
+                            },true);
+                        });
+                        panel.append(frame);
+                    }else this.load();
+                });
+            }
+            this.nav.append('<a href="/desk/commerce-item-review">Compare items</a>');
         }
         this.selected=new Set();
         this.messages=new Map();
@@ -30,7 +74,7 @@ frappe.CommerceRegister = class extends frappe.CommerceOperations {
         `).appendTo('head');
     }
     async load(){
-        if(['commerce-board','commerce-dispatch'].includes(this.route)){
+        if(this.boardMode){
             const {message}=await frappe.call('commerce_studio_360.analysis.facts');
             this.facts=new Map(message.map(r=>[r.order,r]));
         }
@@ -45,7 +89,7 @@ frappe.CommerceRegister = class extends frappe.CommerceOperations {
         const grid=$('<div class="co-board">').appendTo(this.body.empty());
         if(!rows.length)grid.append('<p class="co-empty">No matching orders.</p>');
         for(const r of rows){
-            const info=this.facts.get(r.name);
+            const info=this.facts?.get(r.name);
             const card=$('<article>').toggleClass('picked',this.selected.has(r.name)).appendTo(grid);
             const header=$('<header>').appendTo(card);
             const link=(el,dt,key)=>{if(key)el.append(frappe.utils.get_form_link(dt,key,true))};
@@ -164,6 +208,7 @@ frappe.CommerceRegister = class extends frappe.CommerceOperations {
             const matches=this.rows.filter(r=>r.status!=='Rejected'&&normalize(r.tracking_number)===normalize(v.tracking));
             if(matches.length!==1||!normalize(v.tracking))return frappe.msgprint('A unique active shipment is required.');
             const r=matches[0];
+            this.stage=null;
             for(const select of Object.values(this.selects))select.val('');
             this.search.val(r.name);this.render();
             if(r.printed_on&&!r.packed_on&&r.action!=='Check delivery')this.act({...r,action:'Verify packing',manual:true});
@@ -260,12 +305,13 @@ frappe.CommerceRegister = class extends frappe.CommerceOperations {
     }
     render(){
         const query=this.search.val().trim().toLowerCase();
-        const rows=this.rows.filter(r=>JSON.stringify([r,this.facts?.get(r.name)]).toLowerCase().includes(query)&&
+        let rows=this.rows.filter(r=>JSON.stringify([r,this.facts?.get(r.name)]).toLowerCase().includes(query)&&
             Object.entries(this.selects).every(([k,el])=>!el.val()||r[k]===el.val()));
+        rows=this.stageRows(rows);
         const chosen=rows.filter(r=>this.selected.has(r.name));
         const button=(el,text,fn)=>$('<button class="btn btn-default btn-sm">').text(text).click(fn).appendTo(el);
         this.toolbar.empty();
-        button(this.toolbar,'Upload',()=>frappe.set_route('commerce-import-center'));
+        button(this.toolbar,this.boardMode?'List view':'Board view',async()=>{this.boardMode=!this.boardMode;await this.load()});
         button(this.toolbar,'Select all filtered',()=>{this.selected=new Set(rows.map(r=>r.name));this.render()});
         button(this.toolbar,'Clear',()=>{this.selected.clear();this.render()});
         $('<b>').text(chosen.length+' of '+rows.length+' selected').appendTo(this.toolbar);
@@ -293,9 +339,8 @@ frappe.CommerceRegister = class extends frappe.CommerceOperations {
             const printable=chosen.filter(r=>r.action==='Print PDF');
             button(this.toolbar,'Bulk PDF ('+printable.length+')',()=>this.labels(printable)).prop('disabled',!printable.length);
             button(this.toolbar,'Manifest',()=>this.manifest(chosen)).prop('disabled',!chosen.length);
-            return this.board(rows,button);
         }
-        if(this.route==='commerce-board')return this.board(rows,button);
+        if(this.boardMode)return this.board(rows,button);
         const box=$('<div class="co-table co-sheet">').appendTo(this.body.empty());
         const table=$('<table>').appendTo(box);
         const header=$('<tr>').appendTo($('<thead>').appendTo(table));

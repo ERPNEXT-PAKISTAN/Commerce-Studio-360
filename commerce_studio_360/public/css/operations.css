@@ -119,3 +119,28 @@
 .co-ops .co-footer .btn:not(:disabled):nth-of-type(5){color:#fff;background:#126854}
 .co-ops .co-footer .btn:not(:disabled):nth-of-type(6){color:#fff;background:#285b99}
 .co-ops .co-footer .btn:not(:disabled):nth-of-type(7){color:#fff;background:#96541d}
+
+/* Company work areas */
+.co-hub-nav,.co-stages,.co-directory{display:flex;flex-wrap:wrap;gap:8px;align-items:center;padding:14px}
+.co-ops nav button,.co-hub-nav>*{border:0;background:var(--control-bg);color:var(--text-color);font-weight:600;padding:8px 12px;border-radius:8px}
+.co-ops nav button:is(:hover,[aria-pressed=true]),.co-hub-nav strong{color:white;background:#62409c}
+.co-stages{padding:0;margin-bottom:18px}
+.co-stages button{--accent:#52647c;flex:1 1 95px;align-self:stretch;display:grid;text-align:left;gap:3px;padding:10px 12px;color:var(--text-color);background:var(--card-bg);border:1px solid var(--border-color);border-top:4px solid var(--accent);border-radius:10px;font-size:12px;font-weight:600}
+.co-stages button:nth-child(2){--accent:#b76309}
+.co-stages button:nth-child(3){--accent:#2164b3}
+.co-stages button:nth-child(4){--accent:#6a44bb}
+.co-stages button:nth-child(5){--accent:#077b86}
+.co-stages button:nth-child(6){--accent:#af4b7d}
+.co-stages button:nth-child(7){--accent:#4263aa}
+.co-stages button:nth-child(8){--accent:#10775b}
+.co-stages button:nth-child(9){--accent:#ae3643}
+.co-stages strong{font-size:21px}
+.co-stages button:hover{border-color:var(--accent)}
+.co-stages button[aria-pressed=true]{background:var(--accent);color:white;border-color:var(--accent)}
+.co-staff-panel{width:100%;height:78vh;border:1px solid var(--border-color);border-radius:12px}
+.co-directory{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(260px,100%),1fr));align-items:stretch;gap:18px}
+.co-directory section{border:1px solid var(--border-color);border-radius:14px;padding:20px}
+.co-directory button{display:block;width:100%;text-align:left;padding:12px 5px;border:0;border-top:1px solid var(--border-color);background:none;color:var(--text-color)}
+.co-directory button:after{content:'→';float:right}
+.co-directory button:hover{background:var(--control-bg)}
+@media print{.co-ops nav{display:none}.co-ops .co-table{max-height:none;overflow:visible}}

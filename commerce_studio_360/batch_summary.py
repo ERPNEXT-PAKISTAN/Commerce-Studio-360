@@ -24,16 +24,28 @@ def source(order: str):
 @frappe.whitelist()
 def counts():
 	allowed()
-	names = frappe.get_list("Commerce Order", pluck="name", limit_page_length=0)
+	from commerce_studio_360.readiness import collisions
+
+	orders = frappe.get_list(
+		"Commerce Order", fields=["name", "tracking_number", "status"], limit_page_length=0
+	)
+	names = [order.name for order in orders]
 	result = {}
 	if names:
+		duplicates = collisions([order for order in orders if order.status != "Rejected"])
+		result = {
+			name: dict(lines=0, units=0, missing=0, unpriced=0, duplicate=int(name in duplicates))
+			for name in names
+		}
 		for line in frappe.get_all(
 			"Commerce Order Item",
 			filters={"parenttype": "Commerce Order", "parentfield": "items", "parent": ["in", names]},
-			fields=["parent", "qty", "item_code"],
+			fields=["parent", "qty", "item_code", "wholesale_rate"],
 		):
-			totals = result.setdefault(line.parent, dict(lines=0, units=0, missing=0))
+			totals = result[line.parent]
 			totals["lines"] += 1
 			totals["units"] += line.qty or 0
 			totals["missing"] += int(not line.item_code)
+			if line.item_code and (line.wholesale_rate or 0) <= 0:
+				totals["unpriced"] += 1
 	return result

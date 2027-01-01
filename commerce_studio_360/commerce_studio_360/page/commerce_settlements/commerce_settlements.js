@@ -6,6 +6,16 @@ frappe.pages['commerce-settlements'].on_page_load=wrapper=>{
     const customer=field('Customer','customer','Link','Customer');
     const start=field('From','start','Date',null,today.slice(0,8)+'01');
     const end=field('Through','end','Date',null,today);
+    const links=$('<div class="co-hub-nav">').appendTo(page.main);
+    frappe.require('/assets/commerce_studio_360/css/operations.css');
+    $('<strong>').text('Finance overview').appendTo(links);
+    for(const dt of ['Sales Invoice','Payment Entry','Commerce Payout Statement']){
+        if(frappe.model.can_read(dt))$('<a>').text(dt).attr('href','/desk/'+frappe.router.slug(dt)).appendTo(links);
+    }
+    if(frappe.model.can_read('Sales Invoice')){
+        $('<button>').text('Outstanding').click(()=>frappe.set_route('List','Sales Invoice',{docstatus:1,outstanding_amount:['>',0]})).appendTo(links);
+        $('<button>').text('Credit notes').click(()=>frappe.set_route('List','Sales Invoice',{is_return:1})).appendTo(links);
+    }
     const body=$('<div style="padding:20px;overflow:auto">').appendTo(page.main);
     if(frappe.user.has_role('System Manager')){
         page.add_inner_button('Customer alerts',()=>frappe.set_route('List','Commerce Customer Alert'));

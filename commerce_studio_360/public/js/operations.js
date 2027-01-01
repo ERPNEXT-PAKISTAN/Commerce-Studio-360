@@ -126,11 +126,14 @@ frappe.CommerceOperations = class {
         this.page=frappe.ui.make_app_page({parent:wrapper,title,single_column:true});
         this.page.set_secondary_action('Refresh',()=>this.load(),'refresh');
         this.root=$('<div class="co-ops">').appendTo(this.page.main);
-        const nav=$('<nav>').appendTo(this.root);
-        for (const [key,label] of Object.entries({'commerce-dashboard':'Dashboard','commerce-item-review':'Item comparison','commerce-daily':'Daily status','commerce-board':'Order board','commerce-dispatch':'Dispatch','commerce-claims':'Claims','commerce-import-center':'Import','commerce-register':'Order register','commerce-orders':'Order processing','commerce-status':'Status report','commerce-trends':'Analytics'})) {
-            $('<a>').attr('href','/desk/'+key).toggleClass('current',route===key).text(label).appendTo(nav);
+        this.nav=$('<nav aria-label="Order views">').appendTo(this.root);
+        if(route==='commerce-dashboard'){
+            this.nav.append('<a class="current">Overview</a><a href="/desk/commerce-daily">Daily calendar</a><a href="/desk/commerce-register">Work on orders →</a>');
+            if(frappe.user.has_role('Accounts Manager')||frappe.user.has_role('System Manager'))
+                this.nav.append('<a href="/desk/commerce-settlements">Finance overview</a>');
+        }else if(route==='commerce-status'||route==='commerce-orders'){
+            this.nav.append('<a href="/desk/commerce-register">← Order Center</a><a href="/desk/commerce-trends">Reports</a>');
         }
-        $('<a href="/commerce-submissions?staff=1">Submission inbox</a>').appendTo(nav);
         this.cards=$('<div class="co-cards">').appendTo(this.root);
         this.chart=$('<div class="co-chart">').appendTo(this.root);
         this.filters=$('<div class="co-filters">').appendTo(this.root);
@@ -140,6 +143,7 @@ frappe.CommerceOperations = class {
             this.selects[key]=$('<select class="form-control">').attr('aria-label',key).appendTo(this.filters);
         }
         if(this.route==='commerce-dashboard'){
+            this.issue=$('<select class="form-control" aria-label="Order issues"><option value="">All checks</option><option value="missing">Missing item</option><option value="unpriced">Missing price</option><option value="duplicate">Duplicate tracking</option></select>').appendTo(this.filters);
             this.from=$('<input type="date" class="form-control" aria-label="Created from">');
             this.to=$('<input type="date" class="form-control" aria-label="Created through">');
             this.filters.append($('<label>').text('Created from').append(this.from),
@@ -148,12 +152,41 @@ frappe.CommerceOperations = class {
                 this.selects[key]=$('<select class="form-control">').attr('aria-label',key).appendTo(this.filters);
             }
             $('<button class="btn btn-default">Reset filters</button>').click(()=>{
-                this.filters.find('select,input').val('');
+                this.stage=null;this.filters.find('select,input').val('');
                 this.filters.trigger('change');
             }).appendTo(this.filters);
         }
         this.filters.on('input change',()=>{this.offset=0;this.render()});
         this.body=$('<div>').appendTo(this.root);
+    }
+    stageRows(rows){
+        if(!this.stages)this.stages=$('<div class="co-stages" aria-label="Filter by stage">').insertBefore(this.cards);
+        const dispatch=this.route==='commerce-dispatch';
+        const groups=dispatch ? {
+            'Ready to print':r=>r.action==='Print PDF',
+            'Printed':r=>!!r.printed_on,
+            'Picking & packing':r=>['Verify packing','Check delivery'].includes(r.action),
+            'Delivery notes':r=>r.action.includes('Delivery Note'),
+            'Courier handover':r=>r.action==='Courier handover',
+            'Tracking':r=>!!r.handed_over_on&&r.shipment_status!=='Delivered',
+            'Delivered':r=>r.shipment_status==='Delivered'
+        } : {
+            'Review':r=>r.action==='Review',
+            'Approve':r=>r.action==='Approve for Draft',
+            'Sales order':r=>r.action.includes('Sales Order'),
+            'Dispatch':r=>/PDF|packing|delivery|Delivery|handover/.test(r.action),
+            'Invoice':r=>/invoice/i.test(r.action),
+            'Payment':r=>/payment/i.test(r.action),
+            'Complete':r=>r.action==='Complete',
+            'Rejected':r=>r.action==='Rejected'
+        };
+        this.stages.empty();
+        for(const [label,test] of Object.entries({'All':()=>true,...groups})){
+            $('<button>').attr('aria-pressed',(this.stage||'All')===label)
+                .append($('<strong>').text(rows.filter(test).length),$('<span>').text(label))
+                .click(()=>{this.stage=label;this.offset=0;this.selected?.clear();this.render()}).appendTo(this.stages);
+        }
+        return groups[this.stage]?rows.filter(groups[this.stage]):rows;
     }
     esc(v){return frappe.utils.escape_html(String(v??''))}
     async api(method,args={}){return (await frappe.call({method:method==='orders'?'commerce_studio_360.ledger.report':'commerce_studio_360.dispatch.'+method,args})).message}
@@ -175,6 +208,7 @@ frappe.CommerceOperations = class {
         }
         if(frappe.commerce_filter){
             Object.values(this.selects).forEach(select=>select.val(''));
+            this.stage=null;
             this.search.val(frappe.commerce_filter);
             frappe.commerce_filter=null;
         }
@@ -183,9 +217,11 @@ frappe.CommerceOperations = class {
     render(){
         const q=this.search.val().toLowerCase().trim();
         const start=this.from?.val(),end=this.to?.val();
-        const rows=this.rows.filter(r=>(!q||this.searchText.get(r).includes(q)) &&
+        let rows=this.rows.filter(r=>(!q||this.searchText.get(r).includes(q)) &&
+            (!this.issue?.val()||this.lineCounts?.get(r.name)?.[this.issue.val()])&&
             (!start||r.creation.slice(0,10)>=start)&&(!end||r.creation.slice(0,10)<=end)&&
             Object.entries(this.selects).every(([k,v])=>!v.val()||v.val()===r[k]));
+        if(this.route==='commerce-dashboard')rows=this.stageRows(rows);
         this.cards.empty();
         const stages=['Review','Approve for Draft','Create Sales Order Draft'];
         for(const [title,count] of [['Orders',rows.length],['Review & approval',rows.filter(r=>stages.includes(r.action)).length],
@@ -195,12 +231,12 @@ frappe.CommerceOperations = class {
         }
         this.chart.empty();
         if(this.route==='commerce-dashboard'){
-            const totals={units:0,lines:0,missing:0};
+            const totals={units:0,lines:0,missing:0,unpriced:0,duplicate:0};
             for(const r of rows){
                 const row=this.lineCounts?.get(r.name);
-                if(row)for(const key of Object.keys(totals))totals[key]+=row[key];
+                if(row)for(const key of Object.keys(totals))totals[key]+=row[key]||0;
             }
-            for(const [k,v] of [['Item rows',totals.lines],['Units',totals.units],['Missing ERP item',totals.missing]]){
+            for(const [k,v] of [['Item rows',totals.lines],['Units',totals.units],['Missing ERP item',totals.missing],['Missing wholesale price · lines',totals.unpriced],['Duplicate tracking · orders',totals.duplicate]]){
                 const box=$('<div>').append($('<span>').text(k),$('<strong>').text(v)).appendTo(this.cards);
                 if(k==='Missing ERP item')$('<button class="btn btn-xs btn-default">Compare items</button>').click(()=>frappe.set_route('commerce-item-review',{batch:this.selects.import_batch.val()||''})).appendTo(box);
             }

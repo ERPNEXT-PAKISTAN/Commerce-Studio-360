@@ -4,9 +4,20 @@ frappe.CommerceAnalysis = class {
         this.page.set_secondary_action('Refresh',()=>this.load(),'refresh');
         this.root=$('<div class="co-ops">').appendTo(this.page.main);
         const nav=$('<nav>').appendTo(this.root);
-        for(const [slug,text] of Object.entries({dashboard:'Dashboard',daily:'Daily status',board:'Order board',trends:'Order trends',customers:'Customer analysis',items:'Item performance','item-review':'Item comparison',marketplaces:'Marketplace analysis',shipping:'Courier & shipping',status:'Order status'})){
-            $('<a>').text(text).toggleClass('current',title===text).attr('href','/desk/commerce-'+slug).appendTo(nav);
-        }
+        nav.append('<a class="current">Analysis</a><a href="/desk/commerce-status">Order status</a><a href="/desk/commerce-item-review">Item comparison</a><a href="/desk/commerce-claims">Returns & claims</a>');
+        if(frappe.user.has_role('System Manager')||frappe.user.has_role('Accounts Manager'))
+            nav.append('<a href="/desk/commerce-settlements">Finance & margins</a>');
+        $('<button>').text('Excel CSV').click(()=>{
+            const lines=this.panel.find('table.co-metrics tr').get().map(row=>Array.from(row.cells,cell=>{
+                const value=cell.textContent.trim().replace(/^[=+@-]/,"'$&");
+                return '"'+value.replaceAll('"','""')+'"';
+            }).join(','));
+            if(!lines.length)return;
+            const url=URL.createObjectURL(new Blob(['\ufeff'+lines.join('\r\n')],{type:'text/csv;charset=utf-8'}));
+            const a=document.createElement('a');a.href=url;a.download='order-analysis.csv';a.click();
+            setTimeout(()=>URL.revokeObjectURL(url),1000);
+        }).appendTo(nav);
+        $('<button>').text('Print / PDF').click(()=>window.print()).appendTo(nav);
         this.dimensions={batch:'Import batch',customer:'Customer',item:'Item',marketplace:'Marketplace',carrier:'Courier',service:'Shipping service',country:'Country',city:'City',status:'Order status',printing:'Print status',payment:'Payment status',action:'Next action',order:'Order'};
         const filters=$('<div class="co-analysis">').appendTo(this.root);
         const control=(label,type='select')=>$('<'+type+' class="form-control">').appendTo($('<label>').text(label).appendTo(filters));

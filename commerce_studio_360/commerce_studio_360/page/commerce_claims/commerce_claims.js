@@ -11,7 +11,7 @@ frappe.pages['commerce-claims'].on_page_load=wrapper=>{
     wrapper.load=async()=>{
         await ready;
         const {message:rows}=await frappe.call({method:'commerce_studio_360.recovery.register'});
-        root.empty().append('<nav><a href="/desk/commerce-dashboard">Dashboard</a><a href="/desk/commerce-register">Order register</a><a href="/desk/commerce-dispatch">Dispatch</a><a class="current">Returns &amp; Claims</a></nav>');
+        root.empty().append('<nav><a class="current">Returns &amp; Claims</a><a href="/desk/commerce-claim">Claim records</a><a href="/desk/commerce-register">Find order</a></nav>');
         const cards=$('<div class="co-cards">').appendTo(root);
         const filters=$('<div class="co-footer">').appendTo(root);
         const input=$('<input type="search" placeholder="Customer, order, product or reference" class="form-control" style="max-width:360px">').appendTo(filters);
