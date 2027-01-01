@@ -1,0 +1,61 @@
+.co-list{color:#243248;font-size:14px;padding:24px 0}
+.co-list :is(header,.report-heading,.report-note,.pages,.group-title){display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+.co-list header{background:linear-gradient(115deg,#42274f,#684470);color:white;border-radius:16px;padding:26px}
+.co-list header div{margin-right:auto;min-width:0}
+.co-list h1{color:white;font-size:26px;margin:4px 0}
+.co-list a{color:#08695f;font-weight:600}
+.co-list header a{color:#493359;background:white;padding:9px 12px;border-radius:8px}
+.co-list header a:first-of-type{background:#08776f;color:white}
+.co-list .report-totals{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin:18px 0}
+.co-list .report-totals div{border:1px solid #dce3ec;border-radius:12px;padding:14px 18px;color:#59657b}
+.co-list .report-totals strong{display:block;color:#155d59;font-size:23px}
+.co-list .report-heading{justify-content:space-between;margin:22px 0 14px}
+.co-list h2{font-size:22px;margin:0;color:#322942}
+.co-list .group-switch{display:flex;padding:4px;background:#efeaf5;border-radius:12px;gap:4px}
+.co-list .group-switch a{display:flex;align-items:center;gap:8px;color:#583c63;text-decoration:none;border-radius:9px;padding:9px 15px}
+.co-list .group-switch [aria-current]{background:#593861;color:white;box-shadow:0 2px 5px #33203c28}
+.co-list svg{width:17px;height:17px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linejoin:round;stroke-linecap:round}
+.co-list form{display:flex;gap:12px;flex-wrap:wrap;align-items:end;padding:16px;border:1px solid #dee4ef;border-radius:14px;background:#f8fafc}
+.co-list label{flex:1 1 145px;font-size:13px;font-weight:600;color:#46536b;margin:0;min-width:0}
+.co-list label:first-of-type{flex:2 1 250px}
+.co-list :is(input,select){display:block;width:100%;height:41px;margin-top:6px;padding:9px;border:1px solid #d5dee9;background:white;border-radius:8px;font-size:14px;font-weight:400;color:#23314b}
+.co-list button{cursor:pointer;border:0}
+.co-list form button{height:41px;padding:0 20px;border-radius:9px;background:#086d66;color:white;font-weight:600}
+.co-list form a{line-height:41px}
+.co-list .report-note{justify-content:space-between;margin:14px 0;font-size:13px;color:#57647c}
+.co-list #toggle-groups{background:transparent;color:#08695f;font-weight:600;padding:4px}
+.co-list .grid{border:1px solid #dbe3ed;border-radius:14px;max-height:78vh;overflow:auto}
+.co-list table{width:100%;min-width:980px;table-layout:fixed;border-collapse:separate;border-spacing:0}
+.co-list thead th{background:#503659;color:white;position:sticky;top:0;z-index:2}
+.co-list thead th:first-child{width:22%}
+.co-list thead th:nth-child(2){width:8%}
+.co-list thead th:nth-child(4){width:18%}
+.co-list thead th:nth-child(6){width:11%}
+.co-list :is(th,td){padding:12px;overflow-wrap:anywhere;vertical-align:middle;text-align:left}
+.co-list tbody th{padding:0}
+.co-list .group-title{background:#e7f4f1;padding:12px 14px;border-left:4px solid #17776f;color:#154d49;width:100%;text-align:left}
+.co-list .group-title:hover{background:#d6eee9}
+.co-list .group-title:before{content:"";width:8px;height:8px;border-right:2px solid;border-bottom:2px solid;transform:rotate(45deg);margin:0 4px 4px 0}
+.co-list .group-title[aria-expanded=false]:before{transform:rotate(-45deg);margin-bottom:0}
+.co-list .group-title strong{margin-right:auto;font-size:15px}
+.co-list .group-title span{font-weight:500}
+.co-list .group-title b{border-radius:7px;background:white;padding:4px 9px}
+.co-list tbody.folded tr:not(:first-child){display:none}
+.co-list tbody td{border-bottom:1px solid #edf1f6}
+.co-list tbody tr:nth-child(odd){background:#f8fafc}
+.co-list tbody tr:hover{background:#f2f7fc}
+.co-list small{display:block;color:#53617a;margin:3px 0}
+.co-list .tag,.co-list .pdf-link{display:inline-block;padding:5px 8px;border-radius:7px;font-size:13px}
+.co-list .pdf-link{background:#f4edf7;color:#5a3468;white-space:nowrap}
+.co-list .pages{justify-content:center;margin:18px 0}
+@media(max-width:700px){
+ .co-list .report-totals{gap:6px}
+ .co-list .report-totals div{padding:10px 7px;font-size:12px}
+ .co-list .group-switch{width:100%}
+ .co-list .group-switch a{flex:1;justify-content:center;padding:9px 4px}
+ .co-list form{padding:12px;gap:10px}
+ .co-list label{flex-basis:42%}
+ .co-list label:first-of-type{flex-basis:100%}
+ .co-list .group-title{justify-content:flex-start}
+ .co-list .group-title strong{margin-right:0}
+}

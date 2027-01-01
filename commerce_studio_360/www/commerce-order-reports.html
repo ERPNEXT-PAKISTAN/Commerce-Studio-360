@@ -2,50 +2,31 @@
 {% set full_width = true %}
 {% block page_content %}
 {% import "templates/includes/commerce_portal_nav.html" as portal_nav %}
-{% if not staff %}{{ portal_nav.tabs('reports') }}{% endif %}
+{% if not staff %}{{ portal_nav.tabs('orders') }}{% endif %}
 <link rel="stylesheet" href="/assets/commerce_studio_360/css/portal_width.css?v=1">
 <link rel="stylesheet" href="/assets/commerce_studio_360/css/order_status.css?v=1">
-<style>
-.co-list{color:#27344c;font-size:14px;margin:20px auto;width:96%}
-.co-list :is(header,form,nav,.numbers,.group-title){display:flex;align-items:center;gap:12px;flex-wrap:wrap}
-.co-list header{background:linear-gradient(112deg,#382745,#69436d);border-radius:16px;padding:24px;color:white}
-.co-list h1{margin:0 auto 0 0;font-size:25px;color:white}
-.co-list a{color:#06675e;font-weight:600}
-.co-list header a{color:white}
-.co-list :is(input,select,button,nav a){border:1px solid #d6deea;border-radius:9px;background:white;padding:9px 12px}
-.co-list nav{margin:16px 0}
-.co-list button,.co-list [aria-current]{background:#08766d;color:white}
-.co-list form{align-items:end}
-.co-list label{flex:1;min-width:min(160px,100%);margin:0}
-.co-list label:first-of-type{flex:2}
-.co-list :is(input,select){width:100%;margin-top:5px}
-.co-list .numbers{margin:20px 0}
-.co-list .numbers b{padding:8px 14px;border-radius:9px;color:#175c57;background:#e5f5f1}
-.co-list .grid{margin:18px 0;border:1px solid #dfe6ed;border-radius:14px;overflow:hidden}
-.co-list .group-title{background:#edf1f8;padding:14px;border-left:4px solid #277e7a}
-.co-list .group-title strong{margin-right:auto;font-size:16px;overflow-wrap:anywhere}
-.co-list .grid{max-height:80vh;overflow:auto}
-.co-list table{width:100%;min-width:940px;table-layout:fixed;border-collapse:separate;border-spacing:0}
-.co-list thead th{background:#503659;color:white;position:sticky;top:0;z-index:2}
-.co-list tbody th{padding:0;text-align:left}
-.co-list thead th:first-child{width:23%}
-.co-list th:nth-child(2){width:8%}
-.co-list :is(th,td){padding:12px 10px;vertical-align:top;overflow-wrap:anywhere}
-.co-list tr:nth-child(even){background:#f6f9fb}
-.co-list small{display:block;color:#54627c;margin:4px 0}
-.co-list .tag{padding:5px 9px;border-radius:8px}
-@media(max-width:950px){
-.co-list .group-title{justify-content:flex-start}
-.co-list .group-title strong{margin-right:0}
-.co-list .grid{max-width:100%}
-}
-</style>
+<link rel="stylesheet" href="/assets/commerce_studio_360/css/commerce_order_tabs.css?v=1">
+<link rel="stylesheet" href="/assets/commerce_studio_360/css/order_reports.css?v=1">
 <div class="ca co-list">
-<header><h1>{{ title|e }}</h1>
-{% if staff %}<a href="/commerce-submissions?staff=1">Submission inbox</a><a href="/desk/commerce-register">Order register</a>
-{% else %}<b>{{ customer|e }}</b>{% endif %}
-<a href="/commerce-batch-report{% if staff %}?staff=1{% endif %}">Batch report</a></header>
-<nav aria-label="Group orders"><a href="{{ item_url|e }}" {% if group=='item' %}aria-current="page"{% endif %}>By item</a><a href="{{ customer_url|e }}" {% if group=='customer' %}aria-current="page"{% endif %}>By customer</a></nav>
+<header>
+{% if staff %}<div>COMMERCE STUDIO 360<h1>Order Reports</h1></div><a href="/commerce-submissions?staff=1">Submission inbox</a><a href="/desk/commerce-register">Order register</a><a href="/commerce-batch-report?staff=1">Batch report</a>
+{% else %}<div>ORDERS<h1>{{ customer|e }}</h1></div><a href="/commerce-order-upload">Upload orders</a>{% endif %}
+</header>
+<div class="report-totals">
+<div>Orders<strong>{{ total_orders }}</strong></div>
+<div>Item lines<strong>{{ total_lines }}</strong></div>
+<div>Total quantity<strong>{{ '%g'|format(total_qty) }}</strong></div>
+</div>
+{% if not staff %}
+{% import "templates/includes/commerce_order_tabs.html" as order_nav %}
+{{ order_nav.tabs(true) }}
+{% endif %}
+<div class="report-heading">
+<h2>{{ title|e }}</h2>
+<nav class="group-switch" aria-label="Group orders">
+<a href="{{ item_url|e }}" {% if group=='item' %}aria-current="page"{% endif %}><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2 2 7v10l10 5 10-5V7zM2 7l10 5 10-5M12 12v10M7 4.5l10 5"/></svg>By item</a>
+<a href="{{ customer_url|e }}" {% if group=='customer' %}aria-current="page"{% endif %}><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="8" r="4"/><path d="M2 21v-2a6 6 0 0 1 6-5h2a6 6 0 0 1 6 5v2M16 4a4 4 0 0 1 0 8m2 3q4 1 4 6"/></svg>By customer</a>
+</nav></div>
 <form method="get">
 <input type="hidden" name="group" value="{{ group }}">
 {% if staff %}<input type="hidden" name="staff" value="1">{% endif %}
@@ -56,17 +37,17 @@
 <label>Print status<select name="printed"><option value="">All</option>{% for s in ['Printed','Not printed'] %}<option {% if printed==s %}selected{% endif %}>{{ s }}</option>{% endfor %}</select></label>
 <button>Filter</button><a href="?group={{ group }}{% if staff %}&amp;staff=1{% endif %}">Reset</a>
 </form>
-<div class="numbers"><b>{{ total_orders }} orders</b><b>{{ total_lines }} lines</b><b>Qty · {{ '%g'|format(total_qty) }}</b>Opening a PDF does not confirm printing.</div>
+<div class="report-note"><span>Viewing a PDF leaves the print status unchanged.</span>{% if groups %}<button type="button" id="toggle-groups">Collapse all</button>{% endif %}</div>
 {% if groups %}
 <div class="grid" tabindex="0" role="region" aria-label="{{ title|e }}">
 <table>
 <thead><tr>{% for heading in ['Item name','Qty','Customer','Order / batch','Order status','Order PDF','Print status'] %}<th scope="col">{{ heading }}</th>{% endfor %}</tr></thead>
 {% for g in groups %}
 <tbody>
-<tr><th colspan="7" scope="rowgroup"><div class="group-title">
+<tr><th colspan="7" scope="rowgroup"><button class="group-title" type="button" aria-expanded="true">
 <strong>{{ (g.label if group=='customer' else (g.rows[0][1].erp_name or 'Unmatched'))|e }}</strong>
 <span>{{ g.orders|length }} {{ 'order' if g.orders|length == 1 else 'orders' }}</span><b>Qty · {{ '%g'|format(g.qty) }}</b>
-</div></th></tr>
+</button></th></tr>
 {% for o,line in g.rows %}<tr>
 <td data-label="Item name"><b>{{ (line.erp_name or 'Unmatched')|e }}</b></td>
 <td data-label="Qty">{{ '%g'|format(line.qty or 0) }} {{ (line.unit or '')|e }}</td>
@@ -75,13 +56,27 @@
 <small>{{ (o.external_order_id or '')|e }}</small><small>{{ (o.confirmed or '')|e }}</small>
 {% if o.import_batch %}<a href="/commerce-batch-report?{% if staff %}staff=1&amp;{% endif %}batch={{ o.import_batch|urlencode }}">{{ o.import_batch|e }}</a>{% endif %}</td>
 <td data-label="Order status"><span class="tag" data-state="{{ o.stage|e }}">{{ o.stage|e }}</span>{% if o.handed_over_on %}<small>Dispatched · {{ o.handed_over_on.strftime("%Y-%m-%d") }}</small>{% endif %}</td>
-<td data-label="Order PDF">{% if o.pdf %}<a target="_blank" rel="noopener" href="/api/method/commerce_studio_360.source_history.report_pdf?order={{ o.name|urlencode }}&amp;staff={{ 1 if staff else 0 }}">View PDF ↗</a>{% else %}No PDF{% endif %}</td>
+<td data-label="Order PDF">{% if o.pdf %}<a class="pdf-link" target="_blank" rel="noopener" href="/api/method/commerce_studio_360.source_history.report_pdf?order={{ o.name|urlencode }}&amp;staff={{ 1 if staff else 0 }}">View PDF ↗</a>{% else %}No PDF{% endif %}</td>
 <td data-label="Print status"><span class="tag" data-state="{{ o.print_status }}">{{ o.print_status }}</span>{% if o.printed_on %}<small>{{ o.printed_on.strftime('%Y-%m-%d %H:%M') }}</small>{% endif %}</td>
 </tr>{% endfor %}</tbody>
 {% endfor %}
 </table></div>
 {% else %}<p>No matching orders.</p>{% endif %}
-<nav>{% if prev_url %}<a href="{{ prev_url|e }}">Previous</a>{% endif %}Page {{ page_number }}{% if next_url %}<a href="{{ next_url|e }}">Next</a>{% endif %}</nav>
+<script>
+(()=>{
+ const all=document.getElementById('toggle-groups');
+ if(!all)return;
+ const groups=[...document.querySelectorAll('.co-list .group-title')];
+ function setOpen(btn,open){
+   btn.setAttribute('aria-expanded',String(open));
+   btn.closest('tbody').classList.toggle('folded',!open);
+ }
+ function update(){all.textContent=groups.some(b=>b.getAttribute('aria-expanded')==='false')?'Expand all':'Collapse all'}
+ for(const b of groups)b.onclick=()=>{setOpen(b,b.getAttribute('aria-expanded')!=='true');update()};
+ all.onclick=()=>{const open=groups.some(b=>b.getAttribute('aria-expanded')==='false');groups.forEach(b=>setOpen(b,open));update()};
+})();
+</script>
+<nav class="pages">{% if prev_url %}<a href="{{ prev_url|e }}">Previous</a>{% endif %}Page {{ page_number }}{% if next_url %}<a href="{{ next_url|e }}">Next</a>{% endif %}</nav>
 </div>
-{% if not staff %}{{ portal_nav.pager('reports') }}{% endif %}
+{% if not staff %}{{ portal_nav.pager('orders') }}{% endif %}
 {% endblock %}

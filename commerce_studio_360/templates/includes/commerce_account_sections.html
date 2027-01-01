@@ -53,7 +53,7 @@
 </style>
 <div class="ca">
 <header><div>{{ title|upper }}<h1>{{ account.customer|e }}</h1></div>
-{% if orders_page %}<a href="/commerce-order-reports?group=item">Item report</a><a href="/commerce-order-reports?group=customer">Customer report</a>{% else %}<a href="/commerce-finance">Balances &amp; allocations</a>{% endif %}
+{% if orders_page %}<a href="/commerce-order-upload">Upload orders</a>{% else %}<a href="/commerce-finance">Balances &amp; allocations</a>{% endif %}
 </header>
 <div class="metrics">
 {% if orders_page %}<div>Imported orders<strong>{{ account.orders|length }}</strong></div>
@@ -62,7 +62,13 @@
 {% else %}<div>Invoices &amp; credits<strong>{{ account.invoices|length }}</strong></div><div>Payments<strong>{{ account.payments|length }}</strong></div>{% for b in account.outstanding %}<div>Invoice outstanding<strong>{{ b.currency|e }} {{ '%.2f'|format(b.value) }}</strong>{{ b.company|e }}</div>
 {% else %}<div>Invoice outstanding<strong>0.00</strong></div>{% endfor %}{% endif %}
 </div>
-<nav aria-label="Account sections">{% if orders_page %}<button data-view="batches">Batches ({{ account.batches|length }})</button><button data-view="batch-details">Batches Details</button>{% endif %}{% for key,title,kind,fields,labels in views %}<button data-view="{{ key }}">{{ title|e }} ({{ account[key]|length }})</button>{% endfor %}{% if not orders_page %}<button data-view="statement">Statement</button>{% endif %}</nav>
+{% if orders_page %}
+<link rel="stylesheet" href="/assets/commerce_studio_360/css/commerce_order_tabs.css?v=1">
+{% import "templates/includes/commerce_order_tabs.html" as order_nav %}
+{{ order_nav.tabs(false, account) }}
+{% else %}
+<nav aria-label="Account sections">{% for key,title,kind,fields,labels in views %}<button data-view="{{ key }}">{{ title|e }} ({{ account[key]|length }})</button>{% endfor %}<button data-view="statement">Statement</button></nav>
+{% endif %}
 {% if orders_page %}<section id="batches">
 <div class="tools"><h2>Batch progress</h2><input type="search" placeholder="Batch or stage" aria-label="Search batch progress"></div>
 <p {% if account.batches %}hidden{% endif %}>No matching batches.</p>

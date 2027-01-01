@@ -1,0 +1,9 @@
+{% macro tabs(report=false, account=none) %}
+<nav class="order-tabs" aria-label="Orders">
+{% for key,label in [('batches','Batches'),('batch-details','Batches Details'),('orders','Tracking'),('sales','Sales orders'),('deliveries','Deliveries')] %}
+  {% if report %}<a href="/commerce-orders#{{ key }}">{{ label }}</a>
+  {% else %}<button type="button" data-view="{{ key }}">{{ label }}{% if key!='batch-details' %} ({{ account[key]|length }}){% endif %}</button>{% endif %}
+{% endfor %}
+<a href="/commerce-order-reports" {% if report %}aria-current="page"{% endif %}>Order Reports</a>
+</nav>
+{% endmacro %}
