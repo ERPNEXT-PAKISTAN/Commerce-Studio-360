@@ -1,5 +1,5 @@
 /* Same status palette for account tables, upload history and batch filters. */
-:is(.ca,#receipts) :is(.tag,.pill,button.light)[data-state] {
+:is(.ca,#receipts,.mo) :is(.tag,.pill,button.light)[data-state] {
   background:var(--state-bg,#edf1f5);
   color:var(--state-fg,#394960);
   font-weight:600;

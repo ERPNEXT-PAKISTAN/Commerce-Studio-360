@@ -1,9 +1,9 @@
 {% import "templates/includes/commerce_portal_nav.html" as portal_nav %}
 {% set show_navigation = not guest and account %}
-{% if show_navigation %}{{ portal_nav.tabs('orders' if orders_page else 'account') }}{% endif %}
+{% if show_navigation %}{{ portal_nav.tabs('account') }}{% endif %}
 <link rel="stylesheet" href="/assets/commerce_studio_360/css/portal_width.css?v=1">
 {% if guest %}
-<h1>{{ title }}</h1><a href="/login?redirect-to=/commerce-{{ "orders" if orders_page else "account" }}">Sign in</a>
+<h1>{{ title }}</h1><a href="/login?redirect-to=/commerce-account">Sign in</a>
 {% elif not account %}
 <p>Ask your reseller administrator to link this login to one ERPNext Customer.</p>
 {% else %}
@@ -30,72 +30,48 @@
 .ca .tag{background:#dff4ef;color:#145c54;border-radius:20px;padding:4px 9px}
 .ca .wait{background:#fff1ce;color:#845011}
 .ca label{margin:0}
- .ca .batch-card{margin:18px 0;border:1px solid #d5e2e7;border-top:4px solid #197b76;border-radius:12px;box-shadow:0 4px 14px #21344909;overflow:hidden}
-.ca .batch-card summary{padding:16px;cursor:pointer;background:#f1f8f8;color:#164e50}
-.ca .batch-card summary b,.ca .batch-card summary span{display:inline-block;margin:3px 18px 3px 0}
-.ca .batch-card .grid{margin:0;border:none;border-radius:0}
-.ca .batch-card table{table-layout:fixed;white-space:normal;font-size:13px}
-.ca .batch-card td,.ca .batch-card th{padding:11px 8px;vertical-align:top;overflow-wrap:anywhere}
-.ca .batch-card th:nth-child(4),.ca .batch-card th:nth-child(5){width:16%}
-.ca .batch-card tbody+tbody tr:first-child td{border-top:2px solid #d8e4e8}
-.ca .batch-card small{display:block;color:#566477;font-size:12px;margin-top:4px}
-.ca .batch-card td .tag{display:inline-block;border-radius:8px}
-@media(max-width:1050px){
- .ca .batch-card :is(table,tbody){display:block}
- .ca .batch-card thead{display:none}
- .ca .batch-card tr{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));padding:8px}
- .ca .batch-card td:before{display:block;content:attr(data-label);font-size:12px;font-weight:600;color:#685272;margin-bottom:3px}
- .ca .batch-card tbody+tbody tr:first-child td{border-top:0}
- .ca .batch-card tbody+tbody{border-top:3px solid #d8e4e8}
-}
-.ca #batch-details [hidden]{display:none!important}
-@media print{.ca nav,.ca form,.ca button,.ca .metrics,.ca header a,.ca input,body .navbar,body footer{display:none!important}.ca .grid{overflow:visible;max-height:none}.ca table{font-size:10px;white-space:normal}.ca td,.ca th{padding:4px}.ca h1,.ca header{color:black}}
+ @media print{.ca nav,.ca form,.ca button,.ca .metrics,.ca header a,.ca input,body .navbar,body footer{display:none!important}.ca .grid{overflow:visible;max-height:none}.ca table{font-size:10px;white-space:normal}.ca td,.ca th{padding:4px}.ca h1,.ca header{color:black}}
 </style>
 <div class="ca">
 <header><div>{{ title|upper }}<h1>{{ account.customer|e }}</h1></div>
-{% if orders_page %}<a href="/commerce-order-upload">Upload orders</a>{% else %}<a href="/commerce-finance">Balances &amp; allocations</a>{% endif %}
-</header>
+<a href="/commerce-orders">My Orders</a></header>
 <div class="metrics">
-{% if orders_page %}<div>Imported orders<strong>{{ account.orders|length }}</strong></div>
-<div>Under review<strong>{{ account.pending }}</strong></div>
-<a href="/commerce-claims">Open claims<strong>{{ account.open_claims }}</strong></a>
-{% else %}<div>Invoices &amp; credits<strong>{{ account.invoices|length }}</strong></div><div>Payments<strong>{{ account.payments|length }}</strong></div>{% for b in account.outstanding %}<div>Invoice outstanding<strong>{{ b.currency|e }} {{ '%.2f'|format(b.value) }}</strong>{{ b.company|e }}</div>
-{% else %}<div>Invoice outstanding<strong>0.00</strong></div>{% endfor %}{% endif %}
+<div>Invoices &amp; credits<strong>{{ account.invoices|length }}</strong></div>
+<div>Payments in period<strong>{{ account.payments|length }}</strong></div>
+{% for b in account.outstanding %}<div>Outstanding<strong>{{ b.currency|e }} {{ '%.2f'|format(b.value) }}</strong>{{ b.company|e }}</div>
+{% else %}<div>Outstanding<strong>0.00</strong></div>{% endfor %}
 </div>
-{% if orders_page %}
-<link rel="stylesheet" href="/assets/commerce_studio_360/css/commerce_order_tabs.css?v=2">
-{% import "templates/includes/commerce_order_tabs.html" as order_nav %}
-{{ order_nav.tabs(false, account) }}
-{% else %}
-<nav aria-label="Account sections">{% for key,title,kind,fields,labels in views %}<button data-view="{{ key }}">{{ title|e }} ({{ account[key]|length }})</button>{% endfor %}<button data-view="statement">Statement</button></nav>
-{% endif %}
-{% if orders_page %}<section id="batches">
-<div class="tools"><h2>Batch progress</h2><input type="search" placeholder="Batch or stage" aria-label="Search batch progress"></div>
-<p {% if account.batches %}hidden{% endif %}>No matching batches.</p>
-<div class="grid"><table><thead><tr><th>Batch</th><th>Total</th><th>Dispatched</th><th>Complete</th><th>Still open</th><th>Current stages · select to view orders</th></tr></thead>
-<tbody>{% for b in account.batches %}<tr><td><a href="?batch={{ b.batch|urlencode }}#batch-details">{{ b.batch|e }}</a></td>
-<td>{{ b.total }}</td><td>{{ b.dispatched }}</td><td>{{ b.complete }}</td><td>{{ b.total - b.complete - b.rejected }}</td>
-<td style="white-space:normal">{% for title,n in b.stages.items() %}<a class="tag" data-state="{{ title|e }}" href="?batch={{ b.batch|urlencode }}&amp;stage={{ title|urlencode }}#orders">{{ title|e }} · {{ n }}</a> {% endfor %}</td></tr>{% endfor %}</tbody></table></div>
-</section>
-{% include "templates/includes/commerce_batch_details.html" %}
-{% endif %}
-{% macro trace(links) %}{% for batch,order in links %}<div><a href="/commerce-batch-report?batch={{ batch|urlencode }}&amp;order={{ order|urlencode }}">{{ batch|e }} · {{ order|e }}</a></div>{% else %}—{% endfor %}{% endmacro %}
+<nav aria-label="Account sections">
+<button data-view="summary">Summary</button>
+{% for key,title,kind,fields,labels in views %}<button data-view="{{ key }}">{{ title|e }}</button>{% endfor %}
+<button data-view="balances">Outstanding balances</button><button data-view="statement">Statement</button></nav>
+<section id="summary"><h2>Account summary</h2>
+{% for g in balances %}<h3>{{ g.company|e }} · {{ g.currency|e }}</h3>
+<div class="metrics">{% for label,k in [('Outstanding','due'),('Overdue','overdue'),('Unused invoice credits','credit')] %}<div>{{ label }}<strong>{{ '%.2f'|format(g[k]) }}</strong></div>{% endfor %}</div>
+{% else %}<p>No open invoices or credits.</p>{% endfor %}
+<p>Balances include all open invoices. Overdue amounts are included in outstanding.</p></section>
+<section id="balances"><h2>Open invoices and credits · {{ as_of }}</h2>
+{% for g in balances %}<h3>{{ g.company|e }} · {{ g.currency|e }}</h3>
+<div class="grid"><table><thead><tr><th>Invoice PDF</th><th>Posted</th><th>Due date</th><th>Aging</th><th>Balance</th></tr></thead><tbody>
+{% for i in g.documents %}<tr><td><a href="/api/method/commerce_studio_360.customer_pdf.download?kind=invoice&amp;name={{ i.name|urlencode }}">{{ i.name|e }}</a></td><td>{{ i.posting_date }}</td><td>{{ i.due_date or '—' }}</td><td>{{ i.age_label }}</td><td>{{ '%.2f'|format(i.outstanding_amount) }}</td></tr>{% endfor %}
+</tbody></table></div>{% else %}<p>No open invoices or credits.</p>{% endfor %}</section>
+{% macro trace(links) %}{% for batch,order in links %}<div><a href="/commerce-orders?batch={{ batch|urlencode }}&amp;order={{ order|urlencode }}#details">{{ batch|e }} · {{ order|e }}</a></div>{% else %}—{% endfor %}{% endmacro %}
 {% for key,title,kind,fields,labels in views %}
 <section id="{{ key }}">
 <div class="tools"><h2>{{ title|e }}</h2><input type="search" placeholder="Search {{ title|lower|e }}" aria-label="Search {{ title|e }}"></div>
+{% if key=="payments" %}<form method="get" action="/commerce-account#payments"><label>From <input type="date" name="start" value="{{ period.start }}"></label><label>Through <input type="date" name="end" value="{{ period.end }}"></label><button>Apply dates</button></form>{% endif %}
 <div class="grid"><table><thead><tr>{% for label in labels.split('|') %}<th>{{ label }}</th>{% endfor %}{% if kind %}<th>Download</th>{% endif %}</tr></thead>
-<tbody>{% for row in account[key] %}<tr {% if key=="orders" %}data-stage="{{ row.stage|e }}" data-batch="{{ (row.import_batch or '')|e }}"{% endif %}>
+<tbody>{% for row in account[key] %}<tr>
 {% for field in fields.split() %}{% set v = row[field] %}<td>
 {% if field == "trace" %}{{ trace(v) }}{% elif field in ('status','progress','stage') %}<span class="tag" data-state="{{ v|e }}">{{ v|e }}</span>
-{% elif field == "import_batch" and v %}<a href="/commerce-batch-report?batch={{ v|urlencode }}">{{ v|e }}</a>
-{% elif field == "tracking_number" and v %}{{ v|e }}<span class="parcel-link" data-carrier="{{ (row.carrier or "")|e }}" data-number="{{ v|e }}"></span>
+{% elif field == 'allocations' %}{% for allocation in v %}<div>{{ allocation.reference_name|e }} · {{ '%.2f'|format(allocation.allocated_amount) }}</div>{% else %}—{% endfor %}
 {% elif field in ('grand_total','outstanding_amount','value') %}{{ ((row.party_account_currency or row.currency) if field == 'outstanding_amount' else row.currency)|e }} {{ '%.2f'|format(v or 0) }}
 {% else %}{{ (v or '—')|e }}{% endif %}</td>{% endfor %}
 {% if kind %}<td><a href="/api/method/commerce_studio_360.customer_pdf.download?kind={{ kind }}&amp;name={{ row.name|urlencode }}">Customer PDF ↓</a></td>{% endif %}</tr>{% endfor %}</tbody></table></div>
 <p {% if account[key] %}hidden{% endif %}>No matching records.</p>
 </section>
 {% endfor %}
-{% if not orders_page %}<section id="statement">
+<section id="statement">
 <div class="tools"><h2>Account statement</h2><button onclick="window.print()">Print statement</button></div>
 <p>{{ account.start or 'Beginning of account' }} through {{ account.end }}. Negative balances indicate credit. The ledger includes payments and adjustments that may still be unallocated to invoices.</p>
 <form action="/commerce-account#statement" method="get">
@@ -109,85 +85,37 @@
 {% for r in ledger.rows %}<tr><td>{{ r.date }}</td><td>{{ r.kind|e }}</td><td>{{ r.reference|e }}{{ trace(r.trace) if r.trace else "" }}</td>{% for v in (r.debit,r.credit,r.balance) %}<td>{{ '%.2f'|format(v) }}</td>{% endfor %}</tr>{% endfor %}
 <tr><th colspan="5">Closing balance</th><th>{{ '%.2f'|format(ledger.balance) }}</th></tr></tbody></table></div>
 {% else %}<p>No posted entries through this date.</p>{% endfor %}
-</section>{% endif %}
+</section>
 </div>
-<script src="/assets/commerce_studio_360/js/parcel_links.js?v=2"></script>
 <script>
 (()=>{
  const root=document.querySelector('.ca');
- root.querySelectorAll(".parcel-link").forEach(el=>CommerceParcel.mount(el,el.dataset.carrier,el.dataset.number));
- function show(key){
-   root.querySelectorAll('section').forEach(s=>s.hidden=s.id!==key);
-   root.querySelectorAll('[data-view]').forEach(b=>{
-     const active=b.dataset.view===key;
-     b.classList.toggle('active',active);
-     b.setAttribute('aria-pressed',String(active));
-   });
- }
  const tabs=[...root.querySelectorAll('[data-view]')];
- tabs.forEach(b=>b.onclick=()=>{show(b.dataset.view);history.replaceState(null,'','#'+b.dataset.view)});
- const key=location.hash.slice(1);
- const defaultView=root.querySelector('#orders')?'orders':'invoices';
- if(defaultView==='invoices'&&['orders','batches','batch-details','sales','deliveries'].includes(key)){
-   location.replace('/commerce-orders'+location.search+location.hash);return;
+ function show(){
+   const key=location.hash.slice(1);
+   if(['orders','batches','batch-details','sales','deliveries'].includes(key)){
+     location.replace('/commerce-orders'+location.search+location.hash);return;
+   }
+   const current=tabs.some(b=>b.dataset.view===key)?key:'summary';
+   root.querySelectorAll('section').forEach(s=>s.hidden=s.id!==current);
+   tabs.forEach(b=>{b.classList.toggle('active',b.dataset.view===current);b.setAttribute('aria-pressed',String(b.dataset.view===current))});
  }
- show(tabs.some(b=>b.dataset.view===key)?key:defaultView);
- root.querySelectorAll('input[type=search]').forEach(input=>input.oninput=()=>{
+ tabs.forEach(b=>b.onclick=()=>{history.replaceState(null,'','#'+b.dataset.view);show()});
+ window.addEventListener('hashchange',show);show();
+ root.querySelectorAll('input[type=search]').forEach(input=>{
    const section=input.closest('section');
-   section.querySelectorAll('tbody tr').forEach(tr=>tr.hidden=!tr.textContent.toLowerCase().includes(input.value.trim().toLowerCase()));
-   section.querySelector('p').hidden=!!section.querySelector('tbody tr:not([hidden])');
+   input.oninput=()=>{
+     section.querySelectorAll('tbody tr').forEach(tr=>tr.hidden=!tr.textContent.toLowerCase().includes(input.value.trim().toLowerCase()));
+     section.querySelector('p').hidden=!!section.querySelector('tbody tr:not([hidden])');
+   };
+   const order=new URLSearchParams(location.search).get('order');
+   if(order&&location.hash==='#'+section.id){input.value=order;input.oninput()}
  });
- const details=root.querySelector('#batch-details');
- if(details){
- const cards=[...details.querySelectorAll('details')];
- const toggle=details.querySelector('#toggle-batches');
- function syncToggle(){
-   const visible=cards.filter(c=>!c.hidden);
-   toggle.hidden=!visible.length;
-   toggle.textContent=visible.every(c=>c.open)?'Collapse all':'Expand all';
- }
- cards.forEach(c=>c.ontoggle=syncToggle);
- toggle.onclick=()=>{
-   const expand=cards.some(c=>!c.hidden&&!c.open);
-   cards.filter(c=>!c.hidden).forEach(c=>c.open=expand);
- };
- syncToggle();
- const query=details.querySelector('input');
- query.oninput=()=>{
-   const term=query.value.trim().toLowerCase();
-   cards.forEach((card,i)=>{
-     const groups=[...card.querySelectorAll('tbody')];
-     groups.forEach(g=>g.hidden=!g.textContent.toLowerCase().includes(term));
-     card.hidden=groups.every(g=>g.hidden);
-     card.open=!card.hidden&&(!!term||i===0);
-   });
-   details.querySelector('p').hidden=cards.some(c=>!c.hidden);
-   syncToggle();
- };
- }
- const params=new URLSearchParams(location.search);
- const order=params.get('order')||params.get('batch');
- if(details&&order&&key==='batch-details'){const q=details.querySelector('input');q.value=order;q.oninput();}
- if(order&&['sales','invoices'].includes(key)){
-   const box=root.querySelector('#'+key+' input[type=search]');
-   if(box){box.value=order;box.oninput();}
- }
- const search=root.querySelector('#orders input[type=search]');
- if(order && search && key==='orders'){search.value=order;search.oninput();
-   if(params.has('stage')){
-     const stage=params.get('stage');
-     root.querySelectorAll('#orders tbody tr').forEach(tr=>tr.hidden=tr.dataset.batch!==order||tr.dataset.stage!==stage);
-     const clear=document.createElement('button');
-     clear.textContent=stage+' ×';
-     clear.onclick=()=>{search.oninput();clear.remove()};
-     search.addEventListener('input',()=>clear.remove(),{once:true});
-     search.after(clear);
-   }}
- const [start,end]=root.querySelectorAll('input[type=date]');
- if(!start)return;
- start.onchange=()=>end.min=start.value;
- start.onchange();
+ root.querySelectorAll('form').forEach(f=>{
+   const [start,end]=f.querySelectorAll('input[type=date]');
+   if(start&&end){start.onchange=()=>end.min=start.value;start.onchange()}
+ });
 })();
 </script>
 {% endif %}
-{% if show_navigation %}{{ portal_nav.pager('orders' if orders_page else 'account') }}{% endif %}
+{% if show_navigation %}{{ portal_nav.pager('account') }}{% endif %}

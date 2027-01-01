@@ -2,6 +2,10 @@
 {% set full_width = true %}
 {% block page_content %}
 {% if not staff %}
+<script>location.replace('/commerce-orders'+location.search+'#details');</script>
+<a href="/commerce-orders#details">Continue to orders</a>
+{% else %}
+{% if not staff %}
 {% import "templates/includes/commerce_portal_nav.html" as portal_nav %}
 {{ portal_nav.tabs('batch-report') }}
 {% endif %}
@@ -70,4 +74,5 @@
 <div class="paging">{% if previous_url %}<a href="{{ previous_url|e }}">← Previous 100 orders</a>{% endif %}{% if next_url %}<a href="{{ next_url|e }}">Next orders →</a>{% endif %}</div>
 </div>
 {% if not staff %}{{ portal_nav.pager('batch-report') }}{% endif %}
+{% endif %}
 {% endblock %}

@@ -2,6 +2,10 @@
 {% block footer %}{% endblock %}
 {% set full_width = true %}
 {% block page_content %}
+{% if not staff %}
+<script>location.replace('/commerce-orders'+location.search+'#batches');</script>
+<a href="/commerce-orders#batches">Continue to orders</a>
+{% else %}
 {% import "templates/includes/commerce_portal_nav.html" as portal_nav %}
 {% set show_navigation = not guest and not staff and customer %}
 {% if show_navigation %}{{ portal_nav.tabs('submissions') }}{% endif %}
@@ -93,4 +97,5 @@
 <script src="/assets/commerce_studio_360/js/submissions.js?v=10"></script>
 {% endif %}
 {% if show_navigation %}{{ portal_nav.pager('submissions') }}{% endif %}
+{% endif %}
 {% endblock %}

@@ -22,7 +22,7 @@
 <label><input type="checkbox" id="select-all"> Select all pending files</label>
 <div id="file-list"></div>
 <div class="rowbar tools"><button id="c360-upload" disabled>Upload and extract selected files</button><span id="selection" class="muted"></span></div>
-<p class="tools"><a href="/commerce-submissions">Check receipts, duplicates or request manual review →</a></p><div id="c360-message" hidden role="status" class="note"></div>
+<p class="tools"><a href="/commerce-orders">Check receipts, duplicates or request manual review →</a></p><div id="c360-message" hidden role="status" class="note"></div>
 </section>
 <div id="review-heading" hidden><h2>2 &nbsp; Check the extracted orders</h2>Compare the source with each order. Edit any incorrect details before sending.</div>
 <div id="c360-previews"></div>
@@ -34,7 +34,7 @@
 <dialog id="source-modal"><div class="rowbar"><strong class="grow"></strong><button class="light">Close</button></div><div class="viewer"></div></dialog>
 <script src="/assets/commerce_studio_360/js/pdf_transfer.js"></script>
 <script src="/assets/commerce_studio_360/js/parcel_links.js?v=2"></script>
-<script src="/assets/commerce_studio_360/js/customer_upload.js?v=8"></script>
+<script src="/assets/commerce_studio_360/js/customer_upload.js?v=9"></script>
 {% endif %}
 </div>
 {% if show_navigation %}{{ portal_nav.pager('order-upload') }}{% endif %}

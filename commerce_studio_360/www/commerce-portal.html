@@ -33,24 +33,20 @@
 <a class="upload" href="/commerce-order-upload">Upload orders →</a></div>
 <nav aria-label="Customer services">
 {% for route, label, description in [
-('/commerce-submissions','My uploads','Check receipts, review decisions and duplicate files.'),
-('/commerce-batch-report','Batch report','Compare uploaded items, ERP items, quantities and addresses.'),
-('/commerce-orders#orders','Orders','Track orders and deliveries or view reports by item.'),
-('/commerce-order-upload#c360-orders','Order attachments','View and download PDF pages for recent orders.'),
-('/commerce-account#invoices','Accounts','View invoices, credits, payments and statements.'),
-('/commerce-finance','My finances','Check balances, payments and statements.'),
+('/commerce-orders','My Orders','Review uploads, check batches, track deliveries and download documents.'),
+('/commerce-account','Accounts','View balances, invoices, credits, payments and statements.'),
 ('/commerce-claims','Returns and claims','Request a return or check a claim.')] %}
 <a href="{{ route }}"><span aria-hidden="true">→</span>{{ label }}<small>{{ description }}</small></a>
 {% endfor %}
 </nav>
 <section class="recent">
-<div class="heading"><h2>Recent orders</h2><a href="/commerce-orders#orders">View all orders →</a></div>
+<div class="heading"><h2>Recent orders</h2><a href="/commerce-orders#details">View all orders →</a></div>
 {% for row in recent %}
-<a class="entry" href="/commerce-orders?order={{ row.name|urlencode }}#orders">
+<a class="entry" href="/commerce-orders?order={{ row.name|urlencode }}#details">
 {{ row.name|e }}<span>{{ (row.external_order_id or 'No external reference')|e }}</span>
 <span>{{ ('Tracking ' ~ row.tracking_number if row.tracking_number else 'Awaiting tracking')|e }}</span>
 <strong>{{ (row.shipment_status or row.status or 'Pending')|e }}</strong></a>
-{% else %}Your orders will appear here after processing. <a href="/commerce-submissions">Check uploaded files</a>.{% endfor %}
+{% else %}Your orders will appear here after processing. <a href="/commerce-orders#batches">Check uploaded files</a>.{% endfor %}
 </section>
 <a class="standard" href="/portal?standard=1">Other ERPNext services →</a>
 </div>

@@ -1,6 +1,10 @@
 {% extends "templates/web.html" %}
 {% set full_width = true %}
 {% block page_content %}
+{% if not staff %}
+<script>location.replace('/commerce-orders'+location.search+'#items');</script>
+<a href="/commerce-orders#items">Continue to orders</a>
+{% else %}
 {% import "templates/includes/commerce_portal_nav.html" as portal_nav %}
 {% if not staff %}{{ portal_nav.tabs('orders') }}{% endif %}
 <link rel="stylesheet" href="/assets/commerce_studio_360/css/portal_width.css?v=1">
@@ -81,4 +85,5 @@
 <nav class="pages">{% if prev_url %}<a href="{{ prev_url|e }}">Previous</a>{% endif %}Page {{ page_number }}{% if next_url %}<a href="{{ next_url|e }}">Next</a>{% endif %}</nav>
 </div>
 {% if not staff %}{{ portal_nav.pager('orders') }}{% endif %}
+{% endif %}
 {% endblock %}

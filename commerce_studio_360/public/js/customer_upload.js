@@ -20,7 +20,7 @@
    const line=e.status.closest('.fileline'),name=line.querySelector('.grow b');
    const link=document.createElement('a');
    link.textContent=saved.batch||saved.receipt;
-   link.href='/commerce-submissions?'+(saved.batch?'batch='+encodeURIComponent(saved.batch):'receipt='+encodeURIComponent(saved.receipt));
+   link.href='/commerce-orders?'+(saved.batch?'batch='+encodeURIComponent(saved.batch):'receipt='+encodeURIComponent(saved.receipt));
    link.title='Track this upload in My uploads';
    name.replaceChildren(link);
    line.querySelector('.grow small').textContent=e.file.name+' · '+size(e.file.size)+' · '+saved.receipt;
@@ -186,7 +186,7 @@
    const note=document.createElement('div');note.className='note';note.textContent=result.receipt+' · '+e.status.textContent;e.card.prepend(note);
    if(result.batch){
      const link=document.createElement('a');
-     link.href='/commerce-batch-report?batch='+encodeURIComponent(result.batch);
+     link.href='/commerce-orders?batch='+encodeURIComponent(result.batch)+'#details';
      link.textContent=result.batch+' · View orders and items';
      note.append(' · ',link);e.status.parentNode.append(link.cloneNode(true));
    }
@@ -251,7 +251,7 @@
          cell.replaceChildren(a);
        }
        link(cells[0],'/commerce-orders?order='+encodeURIComponent(r.name)+'#orders','Find this order in Orders');
-       if(r.import_batch)link(cells[1],'/commerce-batch-report?batch='+encodeURIComponent(r.import_batch),'Show orders in this batch');
+       if(r.import_batch)link(cells[1],'/commerce-orders?batch='+encodeURIComponent(r.import_batch)+'#details','Show orders in this batch');
        if(r.sales_order)link(cells[8],'/api/method/commerce_studio_360.customer_pdf.download?kind=order&name='+encodeURIComponent(r.sales_order),'Download Sales Order PDF');
        if(r.carrier){
          const courier=document.createElement('small');
