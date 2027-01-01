@@ -1,0 +1,25 @@
+/* Same status palette for account tables, upload history and batch filters. */
+:is(.ca,#receipts) :is(.tag,.pill,button.light)[data-state] {
+  background:var(--state-bg,#edf1f5);
+  color:var(--state-fg,#394960);
+  font-weight:600;
+  display:inline-block;
+  line-height:1.4;
+  margin-block:2px;
+}
+:is([data-state="Needs review"],[data-state="Under review"],[data-state="Needs Identity Review"],[data-state="Manual review"],[data-state="Needs Review"]) {--state-bg:#fff0c2;--state-fg:#814300}
+:is([data-state="Verified"],[data-state="Reviewed"],[data-state="Ready to submit"]) {--state-bg:#dcecff;--state-fg:#144c99}
+:is([data-state="Approved"],[data-state="Ready for Draft"],[data-state="Accepted"]) {--state-bg:#ece2ff;--state-fg:#6226a3}
+:is([data-state="Sales draft"],[data-state="Draft"],[data-state="Draft Created"],[data-state="Uploaded"]) {--state-bg:#e9eaf7;--state-fg:#474773}
+:is([data-state="Sales submitted"],[data-state="Submitted"],[data-state="To Deliver and Bill"]) {--state-bg:#cff5fc;--state-fg:#005870}
+[data-state="Printed"] {--state-bg:#fae2ff;--state-fg:#81228b}
+:is([data-state="Packed"],[data-state="To Deliver"]) {--state-bg:#dfedff;--state-fg:#3446a1}
+:is([data-state="Dispatched"],[data-state="Handed to courier"],[data-state="In Transit" i],[data-state="Out for delivery" i]) {--state-bg:#ccf5ee;--state-fg:#075c54}
+:is([data-state="Awaiting invoice"],[data-state="To Bill"]) {--state-bg:#ffe3cf;--state-fg:#94380b}
+:is([data-state="Awaiting payment"],[data-state="Unpaid"],[data-state="Partly Paid"],[data-state="Partial"]) {--state-bg:#ffedbf;--state-fg:#704b00}
+:is([data-state="Complete"],[data-state="Completed"],[data-state="Paid"],[data-state="Delivered"],[data-state="Resolved"]) {--state-bg:#d7f6de;--state-fg:#126332}
+:is([data-state="Claim open"],[data-state="Return"],[data-state="Credit Note Issued"],[data-state="Open"]) {--state-bg:#fce0ef;--state-fg:#97205e}
+:is([data-state="Check fulfilment"],[data-state="On Hold"],[data-state="Needs attention"],[data-state="Unmatched"]) {--state-bg:#ffdfcf;--state-fg:#88331e}
+:is([data-state="Rejected"],[data-state="Overdue"],[data-state="Submission failed"],[data-state="Extraction failed"]) {--state-bg:#ffe0e3;--state-fg:#9f1732}
+:is([data-state="Duplicate"],[data-state="Cancelled"],[data-state="Closed"]) {--state-bg:#e5e7eb;--state-fg:#414955}
+#receipts .batch-summary button[data-state][aria-pressed=true] {outline:2px solid currentColor;outline-offset:1px}

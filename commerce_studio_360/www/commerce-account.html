@@ -10,6 +10,7 @@
 {% elif not account %}
 <p>Ask your reseller administrator to link this login to one ERPNext Customer.</p>
 {% else %}
+<link rel="stylesheet" href="/assets/commerce_studio_360/css/order_status.css?v=1">
 <style>
 .ca{color:#243248;padding:24px 0;font-size:14px}
 .ca header,.ca nav,.ca form,.ca .tools{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
@@ -70,7 +71,7 @@
 <div class="grid"><table><thead><tr><th>Batch</th><th>Total</th><th>Dispatched</th><th>Complete</th><th>Still open</th><th>Current stages · select to view orders</th></tr></thead>
 <tbody>{% for b in account.batches %}<tr><td><a href="?batch={{ b.batch|urlencode }}#batch-details">{{ b.batch|e }}</a></td>
 <td>{{ b.total }}</td><td>{{ b.dispatched }}</td><td>{{ b.complete }}</td><td>{{ b.total - b.complete - b.rejected }}</td>
-<td style="white-space:normal">{% for title,n in b.stages.items() %}<a class="tag" href="?batch={{ b.batch|urlencode }}&amp;stage={{ title|urlencode }}#orders">{{ title|e }} · {{ n }}</a> {% endfor %}</td></tr>{% endfor %}</tbody></table></div>
+<td style="white-space:normal">{% for title,n in b.stages.items() %}<a class="tag" data-state="{{ title|e }}" href="?batch={{ b.batch|urlencode }}&amp;stage={{ title|urlencode }}#orders">{{ title|e }} · {{ n }}</a> {% endfor %}</td></tr>{% endfor %}</tbody></table></div>
 </section>
 {% include "templates/includes/commerce_batch_details.html" %}
 {% macro trace(links) %}{% for batch,order in links %}<div><a href="/commerce-batch-report?batch={{ batch|urlencode }}&amp;order={{ order|urlencode }}">{{ batch|e }} · {{ order|e }}</a></div>{% else %}—{% endfor %}{% endmacro %}
@@ -80,7 +81,7 @@
 <div class="grid"><table><thead><tr>{% for label in labels.split('|') %}<th>{{ label }}</th>{% endfor %}{% if kind %}<th>Download</th>{% endif %}</tr></thead>
 <tbody>{% for row in account[key] %}<tr {% if key=="orders" %}data-stage="{{ row.stage|e }}" data-batch="{{ (row.import_batch or '')|e }}"{% endif %}>
 {% for field in fields.split() %}{% set v = row[field] %}<td>
-{% if field == "trace" %}{{ trace(v) }}{% elif field in ('status','progress','stage') %}<span class="tag {{ 'wait' if v in ('Under review','Overdue','Unpaid','Rejected') else '' }}">{{ v|e }}</span>
+{% if field == "trace" %}{{ trace(v) }}{% elif field in ('status','progress','stage') %}<span class="tag" data-state="{{ v|e }}">{{ v|e }}</span>
 {% elif field == "import_batch" and v %}<a href="/commerce-batch-report?batch={{ v|urlencode }}">{{ v|e }}</a>
 {% elif field == "tracking_number" and v %}{{ v|e }}<span class="parcel-link" data-carrier="{{ (row.carrier or "")|e }}" data-number="{{ v|e }}"></span>
 {% elif field in ('grand_total','outstanding_amount','value') %}{{ ((row.party_account_currency or row.currency) if field == 'outstanding_amount' else row.currency)|e }} {{ '%.2f'|format(v or 0) }}

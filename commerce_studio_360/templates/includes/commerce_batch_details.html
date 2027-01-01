@@ -10,7 +10,7 @@
   <summary><b>{{ group.batch|e }}</b>
     <span>{{ group.total }} orders</span>
     <span>{{ group.dispatched }} dispatched</span>
-    <span class="tag">{{ group.complete }} complete</span>
+    <span class="tag" data-state="Complete">{{ group.complete }} complete</span>
   </summary>
   <div class="grid">
     <table aria-label="Order items in {{ group.batch|e }}">
@@ -31,9 +31,9 @@
         </td>
         <td data-label="Item ERP">{% if line and line.item_code %}{{ line.item_code|e }}
           {% if line.erp_name and line.erp_name != line.item_code %}<small>{{ line.erp_name|e }}</small>{% endif %}
-          {% else %}<span class="tag wait">Unmatched</span>{% endif %}
+          {% else %}<span class="tag" data-state="Unmatched">Unmatched</span>{% endif %}
         </td>
-        <td data-label="Status"><span class="tag {{ 'wait' if o.stage != 'Complete' else '' }}">{{ o.stage|e }}</span></td>
+        <td data-label="Status"><span class="tag" data-state="{{ o.stage|e }}">{{ o.stage|e }}</span></td>
         <td data-label="ERP order">{% if o.confirmed %}<a href="?order={{ o.confirmed|urlencode }}#sales">{{ o.confirmed|e }}</a>{% else %}—{% endif %}</td>
         <td data-label="Dispatched">{% if o.handed_over_on %}Yes<small>{{ o.handed_over_on.strftime('%Y-%m-%d %H:%M') }}</small>{% else %}No{% endif %}</td>
         <td data-label="Invoice">{% for doc in entry.bills %}<a href="?order={{ doc.name|urlencode }}#invoices">{{ doc.name|e }}</a><small>{{ 'Credit · ' if doc.is_return else '' }}{{ doc.status|e }}</small>{% else %}—{% endfor %}</td>

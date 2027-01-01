@@ -3,9 +3,7 @@
  const staff=Number(root.dataset.staff), filter=$('select'), search=$('input[type=search]'),modal=$('dialog');
  const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
  const date=v=>v?esc(String(v).slice(0,19)):'—';
- const warn=['Uploaded','Needs attention','Submission failed','Extraction failed','Ready to submit'];
- const color=s=>warn.includes(s)?'warn':s==='Rejected'?'red':['Duplicate','Partial','Manual review'].includes(s)?'blue':'';
- const badge=s=>'<span class="pill '+color(s)+'">'+esc(s)+'</span>';
+ const badge=s=>'<span class="pill" data-state="'+esc(s)+'">'+esc(s)+'</span>';
  let rows=[],url;
  async function api(method,args={}){
    const prefix=['detail','advance','choices','batch_review'].includes(method)?'submission_review':'submissions';
@@ -284,7 +282,7 @@
      summary.innerHTML='<strong>'+complete+' / '+count+' complete</strong><progress max="'+count+'" value="'+complete+'"></progress>';
      function chip(label,n,matches){
        const b=document.createElement('button');
-       b.className='light';b.textContent=label+' · '+n;b.disabled=!n;
+       b.className='light';b.dataset.state=label;b.textContent=label+' · '+n;b.disabled=!n;
        b.onclick=()=>{
          summary.querySelectorAll('button').forEach(x=>x.setAttribute('aria-pressed',String(x===b)));
          details.open=true;

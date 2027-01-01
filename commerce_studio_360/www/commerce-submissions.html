@@ -79,6 +79,7 @@
 #receipts #results .buttons a:first-child{background:#e1f4ef;border-radius:8px}
 </style>
 <link rel="stylesheet" href="/assets/commerce_studio_360/css/submission_review.css?v=1">
+<link rel="stylesheet" href="/assets/commerce_studio_360/css/order_status.css?v=1">
 <div id="c360-portal"><div id="receipts" data-staff="{{ 1 if staff else 0 }}">
 <div class="hero"><div><span class="eyebrow">COMMERCE STUDIO 360</span><h1>{{ title|e }}</h1>{% if staff %}Company review · Customer attachments{% else %}{{ customer|e }} · Your private attachments{% endif %}</div>
 {% if staff %}<a href="/commerce-batch-report?staff=1">Batch report</a><a href="/desk/commerce-register">Order register</a><a href="/desk/commerce-import-center">Import Center</a>
@@ -89,7 +90,7 @@
 <div id="results"></div>
 <dialog id="source-modal"><div class="rowbar"><b class="grow"></b><button class="light">Close</button></div><div class="viewer"></div></dialog>
 </div></div>
-<script src="/assets/commerce_studio_360/js/submissions.js?v=8"></script>
+<script src="/assets/commerce_studio_360/js/submissions.js?v=9"></script>
 {% endif %}
 {% if show_navigation %}{{ portal_nav.pager('submissions') }}{% endif %}
 {% endblock %}
