@@ -27,7 +27,7 @@ def get_context(context):
 		customer = _portal_customer()
 	context.customer = customer
 	context.group = "customer" if context.staff and _value("group") == "customer" else "item"
-	context.title = "Orders by customer" if context.group == "customer" else "Orders by item"
+	context.title = "Orders by customer" if context.group == "customer" else ("Orders by item" if context.staff else "Order by Items")
 	context.query = _value("q")
 	context.batch = _value("batch")
 	context.printed = _value("printed")
@@ -43,7 +43,7 @@ def get_context(context):
 	orders = fetch(
 		"Commerce Order",
 		filters=filters,
-		fields="name customer import_batch external_order_id tracking_number status printed_on packed_on handed_over_on sales_order source_file source_pages courier_pdf creation".split(),
+		fields="name customer import_batch external_order_id tracking_number status printed_on packed_on handed_over_on sales_order source_file source_pages courier_pdf order_date creation".split(),
 		order_by="creation desc",
 		limit_page_length=0,
 	)

@@ -4,6 +4,6 @@
   {% if report %}<a href="/commerce-orders#{{ key }}">{{ label }}</a>
   {% else %}<button type="button" data-view="{{ key }}">{{ label }}{% if key!='batch-details' %} ({{ account[key]|length }}){% endif %}</button>{% endif %}
 {% endfor %}
-<a href="/commerce-order-reports" {% if report %}aria-current="page"{% endif %}>Order Reports</a>
+<a href="/commerce-order-reports" {% if report %}aria-current="page"{% endif %}>Order by Items</a>
 </nav>
 {% endmacro %}

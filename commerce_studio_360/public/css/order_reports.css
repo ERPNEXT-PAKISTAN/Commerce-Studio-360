@@ -25,10 +25,11 @@
 .co-list .report-note{justify-content:space-between;margin:14px 0;font-size:13px;color:#57647c}
 .co-list #toggle-groups{background:transparent;color:#08695f;font-weight:600;padding:4px}
 .co-list .grid{border:1px solid #dbe3ed;border-radius:14px;max-height:78vh;overflow:auto}
-.co-list table{width:100%;min-width:980px;table-layout:fixed;border-collapse:separate;border-spacing:0}
+.co-list table{width:100%;min-width:1080px;table-layout:fixed;border-collapse:separate;border-spacing:0}
 .co-list thead th{background:#503659;color:white;position:sticky;top:0;z-index:2}
-.co-list thead th:first-child{width:22%}
-.co-list thead th:nth-child(2){width:8%}
+.co-list thead th:first-child{width:112px}
+.co-list thead th:nth-child(2){width:20%}
+.co-list thead th:nth-child(3){width:8%}
 .co-list thead th:nth-last-child(4){width:18%}
 .co-list thead th:nth-last-child(2){width:11%}
 .co-list :is(th,td){padding:12px;overflow-wrap:anywhere;vertical-align:middle;text-align:left}
