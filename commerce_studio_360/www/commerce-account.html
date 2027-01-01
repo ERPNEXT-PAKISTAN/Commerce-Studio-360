@@ -32,6 +32,25 @@
 .ca .tag{background:#dff4ef;color:#145c54;border-radius:20px;padding:4px 9px}
 .ca .wait{background:#fff1ce;color:#845011}
 .ca label{margin:0}
+ .ca .batch-card{margin:18px 0;border:1px solid #d5e2e7;border-top:4px solid #197b76;border-radius:12px;box-shadow:0 4px 14px #21344909;overflow:hidden}
+.ca .batch-card summary{padding:16px;cursor:pointer;background:#f1f8f8;color:#164e50}
+.ca .batch-card summary b,.ca .batch-card summary span{display:inline-block;margin:3px 18px 3px 0}
+.ca .batch-card .grid{margin:0;border:none;border-radius:0}
+.ca .batch-card table{table-layout:fixed;white-space:normal;font-size:13px}
+.ca .batch-card td,.ca .batch-card th{padding:11px 8px;vertical-align:top;overflow-wrap:anywhere}
+.ca .batch-card th:nth-child(4),.ca .batch-card th:nth-child(5){width:16%}
+.ca .batch-card tbody+tbody tr:first-child td{border-top:2px solid #d8e4e8}
+.ca .batch-card small{display:block;color:#566477;font-size:12px;margin-top:4px}
+.ca .batch-card td .tag{display:inline-block;border-radius:8px}
+@media(max-width:1050px){
+ .ca .batch-card :is(table,tbody){display:block}
+ .ca .batch-card thead{display:none}
+ .ca .batch-card tr{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));padding:8px}
+ .ca .batch-card td:before{display:block;content:attr(data-label);font-size:12px;font-weight:600;color:#685272;margin-bottom:3px}
+ .ca .batch-card tbody+tbody tr:first-child td{border-top:0}
+ .ca .batch-card tbody+tbody{border-top:3px solid #d8e4e8}
+}
+.ca #batch-details [hidden]{display:none!important}
 @media print{.ca nav,.ca form,.ca button,.ca .metrics,.ca header a,.ca input,body .navbar,body footer{display:none!important}.ca .grid{overflow:visible;max-height:none}.ca table{font-size:10px;white-space:normal}.ca td,.ca th{padding:4px}.ca h1,.ca header{color:black}}
 </style>
 <div class="ca">
@@ -44,15 +63,16 @@
 {% for b in account.outstanding %}<div>Invoice outstanding<strong>{{ b.currency|e }} {{ '%.2f'|format(b.value) }}</strong>{{ b.company|e }}</div>
 {% else %}<div>Invoice outstanding<strong>0.00</strong></div>{% endfor %}
 </div>
-<nav aria-label="Account sections"><button data-view="batches">Batches ({{ account.batches|length }})</button>{% for key,title,kind,fields,labels in views %}<button data-view="{{ key }}">{{ title|e }} ({{ account[key]|length }})</button>{% endfor %}<button data-view="statement">Statement</button></nav>
+<nav aria-label="Account sections"><button data-view="batches">Batches ({{ account.batches|length }})</button><button data-view="batch-details">Batches Details</button>{% for key,title,kind,fields,labels in views %}<button data-view="{{ key }}">{{ title|e }} ({{ account[key]|length }})</button>{% endfor %}<button data-view="statement">Statement</button></nav>
 <section id="batches">
 <div class="tools"><h2>Batch progress</h2><input type="search" placeholder="Batch or stage" aria-label="Search batch progress"></div>
 <p {% if account.batches %}hidden{% endif %}>No matching batches.</p>
 <div class="grid"><table><thead><tr><th>Batch</th><th>Total</th><th>Dispatched</th><th>Complete</th><th>Still open</th><th>Current stages · select to view orders</th></tr></thead>
-<tbody>{% for b in account.batches %}<tr><td><a href="?batch={{ b.batch|urlencode }}#orders">{{ b.batch|e }}</a></td>
+<tbody>{% for b in account.batches %}<tr><td><a href="?batch={{ b.batch|urlencode }}#batch-details">{{ b.batch|e }}</a></td>
 <td>{{ b.total }}</td><td>{{ b.dispatched }}</td><td>{{ b.complete }}</td><td>{{ b.total - b.complete - b.rejected }}</td>
 <td style="white-space:normal">{% for title,n in b.stages.items() %}<a class="tag" href="?batch={{ b.batch|urlencode }}&amp;stage={{ title|urlencode }}#orders">{{ title|e }} · {{ n }}</a> {% endfor %}</td></tr>{% endfor %}</tbody></table></div>
 </section>
+{% include "templates/includes/commerce_batch_details.html" %}
 {% macro trace(links) %}{% for batch,order in links %}<div><a href="/commerce-batch-report?batch={{ batch|urlencode }}&amp;order={{ order|urlencode }}">{{ batch|e }} · {{ order|e }}</a></div>{% else %}—{% endfor %}{% endmacro %}
 {% for key,title,kind,fields,labels in views %}
 <section id="{{ key }}">
@@ -107,8 +127,39 @@
    section.querySelectorAll('tbody tr').forEach(tr=>tr.hidden=!tr.textContent.toLowerCase().includes(input.value.trim().toLowerCase()));
    section.querySelector('p').hidden=!!section.querySelector('tbody tr:not([hidden])');
  });
+ const details=root.querySelector('#batch-details');
+ const cards=[...details.querySelectorAll('details')];
+ const toggle=details.querySelector('#toggle-batches');
+ function syncToggle(){
+   const visible=cards.filter(c=>!c.hidden);
+   toggle.hidden=!visible.length;
+   toggle.textContent=visible.every(c=>c.open)?'Collapse all':'Expand all';
+ }
+ cards.forEach(c=>c.ontoggle=syncToggle);
+ toggle.onclick=()=>{
+   const expand=cards.some(c=>!c.hidden&&!c.open);
+   cards.filter(c=>!c.hidden).forEach(c=>c.open=expand);
+ };
+ syncToggle();
+ const query=details.querySelector('input');
+ query.oninput=()=>{
+   const term=query.value.trim().toLowerCase();
+   cards.forEach((card,i)=>{
+     const groups=[...card.querySelectorAll('tbody')];
+     groups.forEach(g=>g.hidden=!g.textContent.toLowerCase().includes(term));
+     card.hidden=groups.every(g=>g.hidden);
+     card.open=!card.hidden&&(!!term||i===0);
+   });
+   details.querySelector('p').hidden=cards.some(c=>!c.hidden);
+   syncToggle();
+ };
  const params=new URLSearchParams(location.search);
  const order=params.get('order')||params.get('batch');
+ if(order&&key==='batch-details'){query.value=order;query.oninput();}
+ if(order&&['sales','invoices'].includes(key)){
+   const box=root.querySelector('#'+key+' input[type=search]');
+   box.value=order;box.oninput();
+ }
  const search=root.querySelector('#orders input[type=search]');
  if(order && search && key==='orders'){search.value=order;search.oninput();
    if(params.has('stage')){

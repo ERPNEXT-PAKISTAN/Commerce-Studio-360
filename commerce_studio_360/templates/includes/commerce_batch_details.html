@@ -1,0 +1,48 @@
+<section id="batch-details">
+<div class="tools">
+  <h2>Batches Details</h2>
+  <input type="search" placeholder="Batch, order, item, SKU or invoice" aria-label="Search batch details">
+  <button type="button" id="toggle-batches">Expand all</button>
+</div>
+<p {% if batch_details %}hidden{% endif %}>No matching orders.</p>
+{% for group in batch_details %}
+<details class="batch-card" {% if loop.first %}open{% endif %}>
+  <summary><b>{{ group.batch|e }}</b>
+    <span>{{ group.total }} orders</span>
+    <span>{{ group.dispatched }} dispatched</span>
+    <span class="tag">{{ group.complete }} complete</span>
+  </summary>
+  <div class="grid">
+    <table aria-label="Order items in {{ group.batch|e }}">
+      <thead><tr>{% for title in ['Date','Batch','Order','Item upload','Item ERP','Status','ERP order','Dispatched','Invoice'] %}<th scope="col">{{ title }}</th>{% endfor %}</tr></thead>
+      {% for entry in group.entries %}{% set o = entry.order %}
+      <tbody>
+      {% for line in entry.lines or [none] %}
+      <tr>
+        <td data-label="Date">{{ o.date }}</td>
+        <td data-label="Batch"><a href="/commerce-batch-report?batch={{ group.batch|urlencode }}">{{ group.batch|e }}</a></td>
+        <td data-label="Order"><a href="/commerce-batch-report?batch={{ group.batch|urlencode }}&amp;order={{ o.name|urlencode }}">{{ o.name|e }}</a>
+          {% if o.external_order_id %}<small>{{ o.external_order_id|e }}</small>{% endif %}
+          {% if o.tracking_number %}<small>Tracking · {{ o.tracking_number|e }}</small>{% endif %}
+        </td>
+        <td data-label="Item upload">{% if line %}{{ (line.product_name or line.sku or '—')|e }}
+          {% if line.product_name and line.sku %}<small>{{ line.sku|e }}</small>{% endif %}
+          <small>Qty · {{ '%g'|format(line.qty or 0) }} {{ (line.uom or '')|e }}</small>{% else %}No items{% endif %}
+        </td>
+        <td data-label="Item ERP">{% if line and line.item_code %}{{ line.item_code|e }}
+          {% if line.erp_name and line.erp_name != line.item_code %}<small>{{ line.erp_name|e }}</small>{% endif %}
+          {% else %}<span class="tag wait">Unmatched</span>{% endif %}
+        </td>
+        <td data-label="Status"><span class="tag {{ 'wait' if o.stage != 'Complete' else '' }}">{{ o.stage|e }}</span></td>
+        <td data-label="ERP order">{% if o.confirmed %}<a href="?order={{ o.confirmed|urlencode }}#sales">{{ o.confirmed|e }}</a>{% else %}—{% endif %}</td>
+        <td data-label="Dispatched">{% if o.handed_over_on %}Yes<small>{{ o.handed_over_on.strftime('%Y-%m-%d %H:%M') }}</small>{% else %}No{% endif %}</td>
+        <td data-label="Invoice">{% for doc in entry.bills %}<a href="?order={{ doc.name|urlencode }}#invoices">{{ doc.name|e }}</a><small>{{ 'Credit · ' if doc.is_return else '' }}{{ doc.status|e }}</small>{% else %}—{% endfor %}</td>
+      </tr>
+      {% endfor %}
+      </tbody>
+      {% endfor %}
+    </table>
+  </div>
+</details>
+{% endfor %}
+</section>

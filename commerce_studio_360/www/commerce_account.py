@@ -17,6 +17,7 @@ def get_context(context):
 		context.account = None
 		return
 	context.account = data
+	context.batch_details = batch_details(data)
 	context.views = [
 		(
 			"orders",
@@ -54,3 +55,46 @@ def get_context(context):
 			"Date|Payment Entry|Batch / Order|Type|Amount",
 		),
 	]
+
+
+def batch_details(data):
+	"""Group only orders and posted documents from the current customer's account."""
+	from collections import defaultdict
+
+	orders = {o.name: o for o in data["orders"] if o.import_batch}
+	if not orders:
+		return []
+	lines = frappe.get_all(
+		"Commerce Order Item",
+		filters={"parenttype": "Commerce Order", "parentfield": "items", "parent": ["in", list(orders)]},
+		fields="parent product_name external_sku seller_sku contribution_sku barcode item_code qty uom".split(),
+		order_by="parent, idx",
+		limit_page_length=0,
+	)
+	codes = {line.item_code for line in lines if line.item_code}
+	items = {}
+	if codes:
+		items = {
+			i.name: i.item_name
+			for i in frappe.get_all(
+				"Item",
+				filters={"name": ["in", list(codes)]},
+				fields=["name", "item_name"],
+				limit_page_length=0,
+			)
+		}
+	grouped = defaultdict(list)
+	for line in lines:
+		line.erp_name = items.get(line.item_code)
+		line.sku = line.external_sku or line.seller_sku or line.contribution_sku or line.barcode
+		grouped[line.parent].append(line)
+	bills = defaultdict(list)
+	for invoice in data["invoices"]:
+		for batch, order in invoice.trace:
+			bills[(batch, order)].append(invoice)
+	groups = {b["batch"]: dict(b, entries=[]) for b in data["batches"]}
+	for o in orders.values():
+		groups[o.import_batch]["entries"].append(
+			dict(order=o, lines=grouped[o.name], bills=bills[(o.import_batch, o.name)])
+		)
+	return list(groups.values())
