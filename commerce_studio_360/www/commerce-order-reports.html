@@ -1,0 +1,80 @@
+{% extends "templates/web.html" %}
+{% set full_width = true %}
+{% block page_content %}
+{% import "templates/includes/commerce_portal_nav.html" as portal_nav %}
+{% if not staff %}{{ portal_nav.tabs('reports') }}{% endif %}
+<link rel="stylesheet" href="/assets/commerce_studio_360/css/portal_width.css?v=1">
+<link rel="stylesheet" href="/assets/commerce_studio_360/css/order_status.css?v=1">
+<style>
+.co-list{color:#27344c;font-size:14px;margin:20px auto;width:96%}
+.co-list :is(header,form,nav,.numbers,.group-title){display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+.co-list header{background:linear-gradient(112deg,#382745,#69436d);border-radius:16px;padding:24px;color:white}
+.co-list h1{margin:0 auto 0 0;font-size:25px;color:white}
+.co-list a{color:#06675e;font-weight:600}
+.co-list header a{color:white}
+.co-list :is(input,select,button,nav a){border:1px solid #d6deea;border-radius:9px;background:white;padding:9px 12px}
+.co-list nav{margin:16px 0}
+.co-list button,.co-list [aria-current]{background:#08766d;color:white}
+.co-list form{align-items:end}
+.co-list label{flex:1;min-width:min(160px,100%);margin:0}
+.co-list label:first-of-type{flex:2}
+.co-list :is(input,select){width:100%;margin-top:5px}
+.co-list .numbers{margin:20px 0}
+.co-list .numbers b{padding:8px 14px;border-radius:9px;color:#175c57;background:#e5f5f1}
+.co-list .block{margin:18px 0;border:1px solid #dfe6ed;border-radius:14px;overflow:hidden}
+.co-list .group-title{background:#edf1f8;padding:14px;border-top:4px solid #277e7a}
+.co-list .group-title strong{margin-right:auto;font-size:16px;overflow-wrap:anywhere}
+.co-list .grid{max-height:80vh;overflow:auto}
+.co-list table{width:100%;table-layout:fixed}
+.co-list th{background:#503659;color:white;position:sticky;top:0}
+.co-list th:first-child{width:23%}
+.co-list th:nth-child(2){width:8%}
+.co-list :is(th,td){padding:12px 10px;vertical-align:top;overflow-wrap:anywhere}
+.co-list tr:nth-child(even){background:#f6f9fb}
+.co-list small{display:block;color:#54627c;margin:4px 0}
+.co-list .tag{padding:5px 9px;border-radius:8px}
+@media(max-width:950px){
+.co-list :is(table,tbody){display:block}
+.co-list thead{display:none}
+.co-list tr{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));border-bottom:2px solid #dee7ef}
+.co-list td:before{content:attr(data-label);display:block;font-size:12px;color:#705375;font-weight:600;margin-bottom:4px}
+}
+</style>
+<div class="ca co-list">
+<header><h1>{{ title|e }}</h1>
+{% if staff %}<a href="/commerce-submissions?staff=1">Submission inbox</a><a href="/desk/commerce-register">Order register</a>
+{% else %}<b>{{ customer|e }}</b>{% endif %}
+<a href="/commerce-batch-report{% if staff %}?staff=1{% endif %}">Batch report</a></header>
+<nav aria-label="Group orders"><a href="{{ item_url|e }}" {% if group=='item' %}aria-current="page"{% endif %}>By item</a><a href="{{ customer_url|e }}" {% if group=='customer' %}aria-current="page"{% endif %}>By customer</a></nav>
+<form method="get">
+<input type="hidden" name="group" value="{{ group }}">
+{% if staff %}<input type="hidden" name="staff" value="1">{% endif %}
+<label>Search<input name="q" value="{{ query|e }}" placeholder="Item, SKU, order or tracking number"></label>
+{% if staff %}<label>Customer<input name="customer" value="{{ customer|e }}" placeholder="Customer ID"></label>{% endif %}
+<label>Batch<input name="batch" value="{{ batch|e }}" placeholder="Batch number"></label>
+<label>Order status<select name="status"><option value="">All stages</option>{% for s in statuses %}<option {% if s==status %}selected{% endif %}>{{ s|e }}</option>{% endfor %}</select></label>
+<label>Print status<select name="printed"><option value="">All</option>{% for s in ['Printed','Not printed'] %}<option {% if printed==s %}selected{% endif %}>{{ s }}</option>{% endfor %}</select></label>
+<button>Filter</button><a href="?group={{ group }}{% if staff %}&amp;staff=1{% endif %}">Reset</a>
+</form>
+<div class="numbers"><b>{{ total_orders }} orders</b><b>{{ total_lines }} lines</b><b>Qty · {{ '%g'|format(total_qty) }}</b>Opening a PDF does not confirm printing.</div>
+{% for g in groups %}
+<div class="block"><div class="group-title"><strong>{{ g.label|e }}</strong><span>{{ g.orders|length }} orders</span><b>Qty · {{ '%g'|format(g.qty) }}</b></div>
+<div class="grid"><table><thead><tr><th>Item / uploaded SKU</th><th>Qty</th><th>Customer</th><th>Order / batch</th><th>Order status</th><th>Order PDF</th><th>Print status</th></tr></thead>
+<tbody>{% for o,line in g.rows %}<tr>
+<td data-label="Item"><b>{{ (line.item_code or 'Unmatched')|e }}</b>
+{% if line.erp_name and line.erp_name!=line.item_code %}<small>{{ line.erp_name|e }}</small>{% endif %}
+<small>{{ (line.product_name or '')|e }}</small><small>{{ (line.sku or '')|e }}</small></td>
+<td data-label="Qty">{{ '%g'|format(line.qty or 0) }} {{ (line.unit or '')|e }}</td>
+<td data-label="Customer">{{ (o.customer or '—')|e }}</td>
+<td data-label="Order / batch"><a href="{% if staff %}/desk/commerce-order/{{ o.name|urlencode }}{% else %}/commerce-orders?order={{ o.name|urlencode }}#orders{% endif %}">{{ o.name|e }}</a>
+<small>{{ (o.external_order_id or '')|e }}</small><small>{{ (o.confirmed or '')|e }}</small>
+{% if o.import_batch %}<a href="/commerce-batch-report?{% if staff %}staff=1&amp;{% endif %}batch={{ o.import_batch|urlencode }}">{{ o.import_batch|e }}</a>{% endif %}</td>
+<td data-label="Order status"><span class="tag" data-state="{{ o.stage|e }}">{{ o.stage|e }}</span>{% if o.handed_over_on %}<small>Dispatched · {{ o.handed_over_on.strftime("%Y-%m-%d") }}</small>{% endif %}</td>
+<td data-label="Order PDF">{% if o.pdf %}<a target="_blank" rel="noopener" href="/api/method/commerce_studio_360.source_history.report_pdf?order={{ o.name|urlencode }}&amp;staff={{ 1 if staff else 0 }}">View PDF ↗</a>{% else %}No PDF{% endif %}</td>
+<td data-label="Print status"><span class="tag" data-state="{{ o.print_status }}">{{ o.print_status }}</span>{% if o.printed_on %}<small>{{ o.printed_on.strftime('%Y-%m-%d %H:%M') }}</small>{% endif %}</td>
+</tr>{% endfor %}</tbody></table></div></div>
+{% else %}<p>No matching orders.</p>{% endfor %}
+<nav>{% if prev_url %}<a href="{{ prev_url|e }}">Previous</a>{% endif %}Page {{ page_number }}{% if next_url %}<a href="{{ next_url|e }}">Next</a>{% endif %}</nav>
+</div>
+{% if not staff %}{{ portal_nav.pager('reports') }}{% endif %}
+{% endblock %}

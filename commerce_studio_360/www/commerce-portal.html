@@ -34,19 +34,20 @@
 <nav aria-label="Customer services">
 {% for route, label, description in [
 ('/commerce-submissions','My uploads','Check receipts, review decisions and duplicate files.'),
+('/commerce-order-reports','Order reports','Compare quantities, order PDFs and print status by item or customer.'),
 ('/commerce-batch-report','Batch report','Compare uploaded items, ERP items, quantities and addresses.'),
-('/commerce-account#orders','Track orders','Find orders by reference, batch or tracking number.'),
+('/commerce-orders#orders','Orders','Track batches, sales orders and deliveries.'),
 ('/commerce-order-upload#c360-orders','Order attachments','View and download PDF pages for recent orders.'),
-('/commerce-account#sales','My account','Open sales orders, deliveries and invoice PDFs.'),
+('/commerce-account#invoices','Accounts','View invoices, credits, payments and statements.'),
 ('/commerce-finance','My finances','Check balances, payments and statements.'),
 ('/commerce-claims','Returns and claims','Request a return or check a claim.')] %}
 <a href="{{ route }}"><span aria-hidden="true">→</span>{{ label }}<small>{{ description }}</small></a>
 {% endfor %}
 </nav>
 <section class="recent">
-<div class="heading"><h2>Recent orders</h2><a href="/commerce-account#orders">View all orders →</a></div>
+<div class="heading"><h2>Recent orders</h2><a href="/commerce-orders#orders">View all orders →</a></div>
 {% for row in recent %}
-<a class="entry" href="/commerce-account?order={{ row.name|urlencode }}#orders">
+<a class="entry" href="/commerce-orders?order={{ row.name|urlencode }}#orders">
 {{ row.name|e }}<span>{{ (row.external_order_id or 'No external reference')|e }}</span>
 <span>{{ ('Tracking ' ~ row.tracking_number if row.tracking_number else 'Awaiting tracking')|e }}</span>
 <strong>{{ (row.shipment_status or row.status or 'Pending')|e }}</strong></a>

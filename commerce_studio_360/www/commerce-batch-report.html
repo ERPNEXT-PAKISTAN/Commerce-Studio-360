@@ -39,6 +39,7 @@
 </style>
 <div class="br360">
 <div class="bar"><h1>Batch and item report</h1>{% if staff %}<a href="/desk/commerce-import-center">Import Center</a>{% else %}<strong>{{ customer|e }}</strong>{% endif %}</div>
+<div class="paging"><a href="/commerce-order-reports?group=item{% if staff %}&amp;staff=1{% endif %}">Orders by item</a><a href="/commerce-order-reports?group=customer{% if staff %}&amp;staff=1{% endif %}">Orders by customer</a></div>
 <form method="get">
 {% if staff %}<input type="hidden" name="staff" value="1"><label>Customer<input name="customer" value="{{ customer|e }}" placeholder="Customer ID"></label>{% endif %}
 <label>Batch number<input name="batch" value="{{ batch|e }}" placeholder="C360-BAT-00003"></label>
@@ -56,7 +57,7 @@
 {% for o in orders %}<tbody>
 {% for line in o.lines or [none] %}<tr>
 <td data-col="Batch / file">{% if o.import_batch %}<a href="?{% if staff %}staff=1&amp;{% endif %}batch={{ o.import_batch|urlencode }}">{{ o.import_batch|e }}</a>{% endif %}<small>{{ (o.filename or '')|e }}</small>{% if o.source_pages %}Pages {{ o.source_pages|e }}{% endif %}</td>
-<td data-col="Order">{% if staff %}<b>{{ (o.customer or '')|e }}</b><a href="/desk/commerce-order/{{ o.name|urlencode }}">{{ o.name|e }}</a>{% else %}<a href="/commerce-account?order={{ o.name|urlencode }}#orders">{{ o.name|e }}</a>{% endif %}<small>{{ (o.external_order_id or '')|e }}</small>{% if o.tracking_number %}Tracking {{ o.tracking_number|e }}{% endif %}<small>{{ o.status|e }} · {{ o.creation.date() }}</small>
+<td data-col="Order">{% if staff %}<b>{{ (o.customer or '')|e }}</b><a href="/desk/commerce-order/{{ o.name|urlencode }}">{{ o.name|e }}</a>{% else %}<a href="/commerce-orders?order={{ o.name|urlencode }}#orders">{{ o.name|e }}</a>{% endif %}<small>{{ (o.external_order_id or '')|e }}</small>{% if o.tracking_number %}Tracking {{ o.tracking_number|e }}{% endif %}<small>{{ o.status|e }} · {{ o.creation.date() }}</small>
 {% if o.status == 'Needs Identity Review' %}
 {% if staff %}<a href="{% if o.import_batch in review_batches %}/commerce-submissions?staff=1&amp;batch={{ o.import_batch|urlencode }}&amp;order={{ o.name|urlencode }}{% else %}/desk/commerce-order/{{ o.name|urlencode }}{% endif %}">Verify reference →</a>{% else %}<small>Company to verify the order reference.</small>{% endif %}
 {% endif %}</td>

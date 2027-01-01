@@ -250,7 +250,7 @@
          a.href=href;a.title=title;a.textContent=cell.textContent;
          cell.replaceChildren(a);
        }
-       link(cells[0],'/commerce-account?order='+encodeURIComponent(r.name)+'#orders','Find this order in My account');
+       link(cells[0],'/commerce-orders?order='+encodeURIComponent(r.name)+'#orders','Find this order in Orders');
        if(r.import_batch)link(cells[1],'/commerce-batch-report?batch='+encodeURIComponent(r.import_batch),'Show orders in this batch');
        if(r.sales_order)link(cells[8],'/api/method/commerce_studio_360.customer_pdf.download?kind=order&name='+encodeURIComponent(r.sales_order),'Download Sales Order PDF');
        if(r.carrier){

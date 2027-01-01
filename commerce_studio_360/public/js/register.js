@@ -5,6 +5,10 @@ frappe.CommerceRegister = class extends frappe.CommerceOperations {
             this.selects.shipment_status=$('<select class="form-control" aria-label="Shipment status">').appendTo(this.filters);
             this.selects.carrier=$('<select class="form-control" aria-label="Courier">').appendTo(this.filters);
         }
+        if(this.route==='commerce-register' && frappe.user_roles.some(role=>['System Manager','Sales Manager'].includes(role))){
+            $('<a class="btn btn-default" target="_blank" rel="noopener" href="/commerce-order-reports?staff=1&group=item">By item</a>').appendTo(this.filters);
+            $('<a class="btn btn-default" target="_blank" rel="noopener" href="/commerce-order-reports?staff=1&group=customer">By customer</a>').appendTo(this.filters);
+        }
         this.selected=new Set();
         this.messages=new Map();
         this.toolbar=$('<div class="co-footer">').insertBefore(this.body);

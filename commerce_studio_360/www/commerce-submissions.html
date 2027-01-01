@@ -82,7 +82,7 @@
 <link rel="stylesheet" href="/assets/commerce_studio_360/css/order_status.css?v=1">
 <div id="c360-portal"><div id="receipts" data-staff="{{ 1 if staff else 0 }}">
 <div class="hero"><div><span class="eyebrow">COMMERCE STUDIO 360</span><h1>{{ title|e }}</h1>{% if staff %}Company review · Customer attachments{% else %}{{ customer|e }} · Your private attachments{% endif %}</div>
-{% if staff %}<a href="/commerce-batch-report?staff=1">Batch report</a><a href="/desk/commerce-register">Order register</a><a href="/desk/commerce-import-center">Import Center</a>
+{% if staff %}<a href="/commerce-order-reports?staff=1">Order reports</a><a href="/commerce-batch-report?staff=1">Batch report</a><a href="/desk/commerce-register">Order register</a><a href="/desk/commerce-import-center">Import Center</a>
 {% endif %}</div>
 <div class="metrics"></div>
 <div class="rowbar"><input type="search" class="grow" placeholder="Batch, receipt, file, order or customer" aria-label="Search uploads"><select aria-label="Status"></select><label>From <input type="date" id="from"></label><label>To <input type="date" id="to"></label><button id="refresh">Refresh</button></div>

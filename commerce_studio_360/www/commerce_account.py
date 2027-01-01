@@ -6,8 +6,13 @@ no_cache = 1
 
 
 def get_context(context):
+	return build_context(context, False)
+
+
+def build_context(context, orders):
+	context.orders_page = orders
 	context.no_cache = 1
-	context.title = "My commerce account"
+	context.title = "Orders" if orders else "Accounts"
 	context.guest = frappe.session.user == "Guest"
 	if context.guest:
 		return
@@ -17,7 +22,7 @@ def get_context(context):
 		context.account = None
 		return
 	context.account = data
-	context.batch_details = batch_details(data)
+	context.batch_details = batch_details(data) if orders else []
 	context.views = [
 		(
 			"orders",
@@ -55,6 +60,8 @@ def get_context(context):
 			"Date|Payment Entry|Batch / Order|Type|Amount",
 		),
 	]
+
+	context.views = context.views[:3] if orders else context.views[3:]
 
 
 def batch_details(data):

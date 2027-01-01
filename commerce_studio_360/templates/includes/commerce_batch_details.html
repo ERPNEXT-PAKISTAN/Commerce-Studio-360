@@ -36,7 +36,7 @@
         <td data-label="Status"><span class="tag" data-state="{{ o.stage|e }}">{{ o.stage|e }}</span></td>
         <td data-label="ERP order">{% if o.confirmed %}<a href="?order={{ o.confirmed|urlencode }}#sales">{{ o.confirmed|e }}</a>{% else %}—{% endif %}</td>
         <td data-label="Dispatched">{% if o.handed_over_on %}Yes<small>{{ o.handed_over_on.strftime('%Y-%m-%d %H:%M') }}</small>{% else %}No{% endif %}</td>
-        <td data-label="Invoice">{% for doc in entry.bills %}<a href="?order={{ doc.name|urlencode }}#invoices">{{ doc.name|e }}</a><small>{{ 'Credit · ' if doc.is_return else '' }}{{ doc.status|e }}</small>{% else %}—{% endfor %}</td>
+        <td data-label="Invoice">{% for doc in entry.bills %}<a href="/commerce-account?order={{ doc.name|urlencode }}#invoices">{{ doc.name|e }}</a><small>{{ 'Credit · ' if doc.is_return else '' }}{{ doc.status|e }}</small>{% else %}—{% endfor %}</td>
       </tr>
       {% endfor %}
       </tbody>

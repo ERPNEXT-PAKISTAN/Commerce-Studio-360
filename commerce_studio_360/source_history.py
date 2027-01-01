@@ -154,3 +154,32 @@ def view(order: str):
 	frappe.local.response.update(
 		type="download", filename=order + ".pdf", filecontent=content, content_type="application/pdf"
 	)
+
+
+@frappe.whitelist()
+def report_pdf(order: str, staff: int = 0):
+	"""Viewing an order never confirms a courier print."""
+	if not staff:
+		view(order)
+		if not frappe.local.response.get("filecontent"):
+			frappe.throw("Order PDF unavailable")
+	else:
+		from commerce_studio_360.dispatch import source
+		from commerce_studio_360.item_review import allowed
+
+		allowed()
+		doc = frappe.get_doc("Commerce Order", order)
+		doc.check_permission("read")
+		reader, pages, _ = source(doc)
+		writer = PdfWriter()
+		for n in pages:
+			writer.add_page(reader.pages[n - 1], excluded_keys=["/Annots", "/AA", "/B", "/AF"])
+		output = io.BytesIO()
+		writer.write(output)
+		frappe.local.response.update(
+			type="download",
+			filename=order + ".pdf",
+			filecontent=output.getvalue(),
+			content_type="application/pdf",
+		)
+	frappe.local.response.display_content_as = "inline"
