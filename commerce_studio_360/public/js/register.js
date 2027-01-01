@@ -12,8 +12,8 @@ frappe.CommerceRegister = class extends frappe.CommerceOperations {
             this.nav.append('<a href="/desk/commerce-import-center">＋ Import orders</a>');
             const panel=$('<div hidden>').insertAfter(this.nav);
             const views={
-                'Batches':'/commerce-submissions?staff=1',
-                'Order details':'/commerce-batch-report?staff=1',
+                'Submission Inbox':'/commerce-submissions?staff=1',
+                'Batch Details':'/commerce-batch-report?staff=1',
                 'Review & approve':'',
                 'By item':'/commerce-order-reports?staff=1&group=item',
                 'By customer':'/commerce-order-reports?staff=1&group=customer',

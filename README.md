@@ -7,6 +7,10 @@ Bring marketplace orders into **ERPNext v16** from a reseller upload, a spreadsh
 ## Find your work
 
 Open **Commerce Studio 360 → Order Center** to import orders, review uploads by batch, compare items and approve orders for draft creation. Switch between list and board views without leaving the page.
+1. **Submission Inbox** shows customer uploads, attachments, batch numbers and review status.
+2. **Batch Details** compares uploaded items with ERPNext items and quantities for each order.
+3. **Review & approve** lets staff check selected orders and create Sales Order drafts.
+
 
 | Company section | What to do |
 | --- | --- |
