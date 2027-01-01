@@ -52,6 +52,7 @@ frappe.CommerceOperations = class {
             });
             if(result.message)row.item_code=result.message;
         }
+        const customerRef=!doc.external_order_id && doc.carrier==='Royal Mail' && /^\d{16,22}-\d{5,8}$/.test(doc.fulfillment_reference||'') ? doc.fulfillment_reference : '';
         const field = (key, label, options, type='Data') => ({
             fieldname:key,label,fieldtype:options ? 'Link' : type,options,default:doc[key]
         });
@@ -73,9 +74,9 @@ frappe.CommerceOperations = class {
             title: this.esc(name) + ' · ' + this.esc(doc.customer), size:'extra-large',
             fields:[
                 {fieldtype:'HTML',fieldname:'source'},
-                field('external_order_id','Customer or marketplace order reference'),
+                {...field('external_order_id',customerRef?'PDF customer reference':'Customer or marketplace order reference'),default:doc.external_order_id||customerRef},
                 field('marketplace','Marketplace'),
-                field('identity_verified','External Order ID Verified · matches Order ID on the source',null,'Check'),
+                {...field('identity_verified','Reference checked against the customer order',null,'Check'),default:customerRef?0:doc.identity_verified},
                 {fieldtype:'Column Break'},
                 field('company','Company','Company'),field('warehouse','Warehouse','Warehouse'),
                 {...field('selling_price_list','Selling Price List','Price List'),

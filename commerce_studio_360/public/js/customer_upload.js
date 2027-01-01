@@ -111,7 +111,9 @@
    const ref=o.pages?.length?'Pages '+o.pages.join(', '):'Data rows '+(o.source_rows||[]).join(', ');
    const fields=[['External order ID','external_order_id'],['Recipient','recipient_name'],['Shipping address','shipping_address'],['City','city'],['Postcode','postcode'],['Country','country']];
    return '<article class="order"><div class="rowbar"><b class="grow">Order '+(i+1)+' · '+esc(o.marketplace||'Direct')+'</b><span class="pill">'+esc(ref)+'</span></div>'+
-    (!o.external_order_id?'<div class="note warn">No confirmed order ID. Leave blank for manual review if unknown.</div>':'')+
+    (!o.external_order_id?(o.carrier==='Royal Mail'&&/^\d{16,22}-\d{5,8}$/.test(o.fulfillment_reference||'')?
+      '<div class="note">Customer reference · '+esc(o.fulfillment_reference)+'. Company staff can check this printed reference. Enter a marketplace order ID only if known.</div>':
+      '<div class="note warn">No confirmed order ID. Leave blank for manual review if unknown.</div>'):'')+
     (o.errors||[]).map(err=>'<div class="note warn">'+esc(err)+'</div>').join('')+
     '<div class="details">'+detail('Courier',o.carrier)+detail('Tracking',o.tracking_number)+detail('Service',o.shipping_service)+detail('Order date',o.order_date)+detail('Fulfilment reference',o.fulfillment_reference)+detail('Package',o.package_id)+
     fields.map(([label,key])=>field(label,key,o)).join('')+'</div>'+

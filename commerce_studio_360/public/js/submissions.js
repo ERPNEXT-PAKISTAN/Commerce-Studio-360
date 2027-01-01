@@ -91,6 +91,9 @@
    return '<label>'+esc(label)+'<input name="'+k+'" value="'+esc(v)+'" '+(list?'list="suggestions" autocomplete="off"':'')+
     (num?' type="number" min="0" step="any"':'')+'></label>';
  }
+ function customerRef(d){
+   return d.carrier==='Royal Mail' && /^\d{16,22}-\d{5,8}$/.test(d.fulfillment_reference||'') ? d.fulfillment_reference : '';
+ }
  async function bulk(r,orders,page=0){
    const request={receipt:r.receipt,selection:JSON.stringify(orders.slice(page,page+100).map(o=>({name:o.name})))};
    const data=await api('batch_review',request);
@@ -100,18 +103,18 @@
    }
    panel.onfocusin=panel.oninput=null;
    panel.innerHTML='<header class="rowbar"><div class="grow"><small>'+esc(r.batch)+' · '+esc(r.customer)+'</small><h2>Quick verification</h2></div><button id="source">View attachment</button><button class="light" id="close">Close</button></header>'+
-    '<p>Check each reference against the source. Missing item matches or prices need individual review. Only selected orders move to approval.</p>'+
+    '<p>Check each reference against the source. Missing item matches or prices need individual review. Choose Verify &amp; approve to finish company review in one step.</p>'+
     '<div class="rowbar"><label><input type="checkbox" id="all"> Select all eligible</label><label class="grow">Fill empty warehouses <select id="fill"><option value="">Choose warehouse</option>'+
     [...allWarehouses.values()].flat().map(x=>'<option>'+esc(x.name)+'</option>').join('')+'</select></label></div>'+
     data.map((d,i)=>{
       const blocked=!d.company||!d.marketplace||!d.lines.length||d.lines.some(l=>!l.item_code||!(l.qty>0)||!(l.wholesale_rate>0));
       return '<div class="quick"><label><input type="checkbox" class="pickrow" '+(blocked?'disabled':'')+'> '+esc(d.name)+'<small>Tracking · '+esc(d.tracking_number||'—')+' · Pages '+esc(d.source_pages||'—')+'</small></label><div>'+
        d.lines.map(l=>'<strong>'+esc(l.qty)+' × '+esc(l.item_code||'Unmatched')+'</strong><small>'+esc(l.product_name)+' · Rate '+esc(l.wholesale_rate||'missing')+'</small>').join('')+
-       '</div>'+input('reference',d.external_order_id,'Order ID')+'<label>Warehouse<select class="wh"><option value="">Select…</option>'+
+       '</div>'+input('reference',d.external_order_id||customerRef(d),!d.external_order_id&&customerRef(d)?'PDF customer reference':'Order ID')+'<label>Warehouse<select class="wh"><option value="">Select…</option>'+
        (allWarehouses.get(d.company)||[]).map(x=>'<option '+(x.name===d.warehouse?'selected':'')+'>'+esc(x.name)+'</option>').join('')+'</select></label>'+
        '<button data-index="'+i+'" class="light">'+(blocked?'Fix details':'Details')+'</button></div>';
     }).join('')+
-    '<footer id="moves"><label class="confirm"><input type="checkbox" id="verified"> I checked the selected order IDs, items and quantities against the customer file.</label><div role="alert"></div><div class="rowbar"><button id="save">Verify selected</button><span id="total"></span></div></footer>';
+    '<footer id="moves"><label class="confirm"><input type="checkbox" id="verified"> I checked the selected references, items, quantities and prices. A PDF customer reference can differ from the marketplace ID.</label><div role="alert"></div><div class="rowbar"><button id="finalize">Verify &amp; approve selected</button><button class="light" id="save">Verify only</button><span id="total"></span></div></footer>';
    const q=s=>panel.querySelector(s), lines=[...panel.querySelectorAll('.quick')];
    const selected=()=>lines.filter(row=>row.querySelector('.pickrow').checked);
    q('#close').onclick=()=>panel.close();
@@ -138,7 +141,7 @@
      b.onclick=()=>{if(confirm('Switch page and discard unsaved changes?'))bulk(r,orders,offset).catch(error)};
      q('#moves .rowbar').append(b);
    }
-   q('#save').onclick=async e=>{
+   q('#finalize').onclick=q('#save').onclick=async e=>{
      const button=e.currentTarget;
      try{
        const selection=selected().map(row=>{
@@ -147,10 +150,12 @@
          return {name:d.name,modified:d.modified,reference,warehouse,confirmed:1};
        });
        if(!selection.length||!q('#verified').checked)throw Error('Select eligible orders and tick the confirmation before verifying.');
-       button.disabled=true;
-       const done=await api('batch_review',{receipt:r.receipt,selection:JSON.stringify(selection),verify:1});
-       panel.close();await load();alert(done.length+' verified. Review approval next.');
-     }catch(e){error(e)}finally{button.disabled=false}
+       const approve=button.id==='finalize'?1:0;
+       if(approve&&!confirm('Approve '+selection.length+' orders for Sales Order drafts? No Sales Orders will be created.'))return;
+       q('#save').disabled=q('#finalize').disabled=true;
+       const done=await api('batch_review',{receipt:r.receipt,selection:JSON.stringify(selection),verify:1,approve});
+       panel.close();await load();alert(done.length+(approve?' approved. Ready for Sales Order drafts.':' verified. Review approval next.'));
+     }catch(e){error(e)}finally{q('#save').disabled=q('#finalize').disabled=false}
    };
    if(!panel.open)panel.showModal();
    panel.scrollTop=0;
@@ -160,19 +165,23 @@
    const d=await api('detail',ids);
    const index=r.orders.indexOf(o), approved=d.status==='Ready for Draft', reviewed=d.status==='Reviewed'&&!edit;
    const closed=d.sales_order||d.status==='Rejected', editable=!closed&&!approved&&!reviewed;
-   const fields={external_order_id:'External order ID',company:'Company',warehouse:'Warehouse',selling_price_list:'Selling price list',marketplace:'Marketplace',recipient_name:'Recipient',shipping_address:'Shipping address',city:'City',postcode:'Postcode',country:'Country'};
+   const printed=customerRef(d),suggested=!d.external_order_id&&printed;
+   const differs=printed&&d.external_order_id&&d.external_order_id.trim()!==printed;
+   const fields={external_order_id:suggested?'PDF customer reference':'External order ID',company:'Company',warehouse:'Warehouse',selling_price_list:'Selling price list',marketplace:'Marketplace',recipient_name:'Recipient',shipping_address:'Shipping address',city:'City',postcode:'Postcode',country:'Country'};
    panel.onchange=null;
    panel.innerHTML='<div class="rowbar review-head"><div class="grow"><small>ORDER REVIEW</small><b>'+esc(r.batch)+' / '+esc(d.name)+' · '+(index+1)+' of '+r.orders.length+
     '</b></div><button class="light" id="source">View attachment</button><button id="close">Close</button></div>'+
-    '<div class="mini">'+['Verify','Approve','Sales order'].map((s,i)=>'<span class="'+(i===(editable?0:reviewed?1:2)?'active':'')+'">'+(i+1)+' · '+s+'</span>').join('')+'</div>'+
+    '<div class="mini">'+['Company review','Approved','Sales order'].map((s,i)=>'<span class="'+(i===(closed?2:approved?1:0)?'active':'')+'">'+(i+1)+' · '+s+'</span>').join('')+'</div>'+
     '<p>'+esc(d.customer)+' · '+badge(d.status)+' · Tracking '+esc(d.tracking_number||'—')+' · Source pages '+esc(d.source_pages||'—')+'</p>'+
-    '<fieldset '+(editable?'':'disabled')+'><h3>Order and fulfilment</h3><div class="fields">'+Object.entries(fields).slice(0,5).map(([k,label])=>input(k,d[k],label)).join('')+'</div>'+
-    '<h3>Delivery details</h3><div class="fields">'+Object.entries(fields).slice(5).map(([k,label])=>input(k,d[k],label)).join('')+'</div><h3>Items and wholesale rates</h3>'+
+    (differs?'<p class="note warn">The saved ID differs from Royal Mail Customer Reference <b>'+esc(printed)+'</b>. Check the source before approval. '+(editable?'<button type="button" id="use-ref" class="light">Use printed reference</button>':'')+'</p>':'')+
+    (suggested?'<p class="note">Royal Mail Customer Reference prefilled from the label. Replace it if the customer supplied a different marketplace order ID.</p>':'')+
+    '<fieldset '+(editable?'':'disabled')+'><h3>Order and fulfilment</h3><div class="fields">'+Object.entries(fields).slice(0,5).map(([k,label])=>input(k,k==='external_order_id'&&suggested?suggested:d[k],label)).join('')+'</div>'+
+    '<h3>Delivery details</h3><div class="fields">'+Object.entries(fields).slice(5).map(([k,label])=>input(k,k==='external_order_id'&&suggested?suggested:d[k],label)).join('')+'</div><h3>Items and wholesale rates</h3>'+
     '<datalist id="suggestions"></datalist>'+
     d.lines.map(line=>'<div class="line"><div><strong>'+esc(line.product_name||'Source item')+'</strong><small>'+
      esc([line.variant,line.attributes,line.external_sku,line.seller_sku,line.contribution_sku,line.barcode].filter(Boolean).join(' · '))+'</small></div>'+
      input('item_code',line.item_code,'ERPNext item')+input('qty',line.qty,'Qty')+input('wholesale_rate',line.wholesale_rate,'Wholesale rate')+'</div>').join('')+
-    (editable?'<label class="confirm" for="verified"><input type="checkbox" id="verified"><span>I checked the order ID against the customer order.<small>If missing, request it from the customer before proceeding.</small></span></label>':'')+'</fieldset>'+
+    (editable?'<label class="confirm" for="verified"><input type="checkbox" id="verified"><span>I checked the reference, items, quantities and prices against the customer order.<small>If missing, request it from the customer before proceeding.</small></span></label>':'')+'</fieldset>'+
     (!closed&&!approved&&!editable?'<label>Decision reason visible to customer '+(reviewed?'':'(for rejection)')+'<input id="decision" maxlength="500"></label>':'')+
     '<p role="alert"></p><div class="rowbar" id="moves"></div>';
    const find=s=>panel.querySelector(s), value=(k,box=panel)=>box.querySelector('[name="'+k+'"]').value.trim();
@@ -201,6 +210,11 @@
      if(e.target.name==='external_order_id')find('#verified').checked=false;
      suggest(e);
    };
+   if(find('#use-ref'))find('#use-ref').onclick=()=>{
+     find('[name=external_order_id]').value=printed;
+     find('#verified').checked=false;
+     find('#use-ref').parentElement.hidden=true;
+   };
    function add(label,fn,light=true){
      const b=document.createElement('button');b.textContent=label;if(light)b.className='light';
      b.onclick=async()=>{
@@ -212,7 +226,7 @@
    }
    async function act(action){
      const reason=find('#decision')?.value.trim()||'', changes={};
-     if(action==='Verify'){
+     if(action==='Verify'||action==='Finalize'){
        for(const k in fields)changes[k]=value(k);
        if(!changes.external_order_id)throw Error('Enter the original external order ID. The checkbox alone cannot supply it.');
        if(!find('#verified').checked)throw Error('Tick the order ID confirmation below the items.');
@@ -224,6 +238,7 @@
        if(action!=='Draft'&&reason.length<4)throw Error('Give a customer-visible reason of at least four characters.');
        if(!confirm((action==='Draft'?'Create a draft Sales Order for':action)+' '+o.name+'?'))return;
      }
+     if(action==='Finalize'&&!confirm('Approve '+o.name+' for a Sales Order draft? No Sales Order will be created.'))return;
      const result=await api('advance',{...ids,modified:d.modified,action,reason,changes:JSON.stringify(changes)});
      await load();
      const fresh=rows.find(x=>x.receipt===r.receipt);
@@ -231,8 +246,9 @@
      if(action==='Verify'&&result.status!=='Reviewed')error(Error('Still needs review · '+result.status));
    }
    if(!closed){
+     if(editable)add('Verify & approve',()=>act('Finalize'),false);
      const move=approved?'Draft':reviewed?'Approve':'Verify';
-     add(approved?'Create draft Sales Order':reviewed?'Approve':'Verify and save',()=>act(move),false);
+     add(approved?'Create draft Sales Order':reviewed?'Approve':'Verify only',()=>act(move),editable);
      if(reviewed)add('Correct details',()=>review(r,o,true));
      if(!approved)add('Reject order',()=>{
        if(!editable)return act('Reject');

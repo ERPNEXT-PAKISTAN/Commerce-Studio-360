@@ -64,7 +64,7 @@ def _review_order(receipt, order, lock=False):
 @frappe.whitelist()
 def detail(receipt: str, order: str):
 	_, doc = _review_order(receipt, order)
-	fields = "name company marketplace warehouse selling_price_list customer external_order_id identity_verified recipient_name shipping_address city postcode country tracking_number source_pages status sales_order".split()
+	fields = "name company marketplace warehouse selling_price_list customer external_order_id fulfillment_reference carrier identity_verified recipient_name shipping_address city postcode country tracking_number source_pages status sales_order".split()
 	data = {k: doc.get(k) for k in fields}
 	data["modified"] = str(doc.modified)
 	data["lines"] = [
@@ -96,7 +96,7 @@ def advance(receipt: str, order: str, modified: str, action: str, changes: str =
 			d, "Partial" if d.status == "Partial" else "Submitted", f"{order} · Sales Order draft prepared."
 		)
 		return result
-	if action != "Verify" or doc.status == "Ready for Draft":
+	if action not in ("Verify", "Finalize") or doc.status == "Ready for Draft":
 		frappe.throw("This step is unavailable.")
 	values = frappe.parse_json(changes)
 	if not (values.get("external_order_id") or "").strip() or values.get("identity_verified") != 1:
@@ -115,6 +115,17 @@ def advance(receipt: str, order: str, modified: str, action: str, changes: str =
 			frappe.throw("Choose an enabled sales item or variant.")
 	values["items"] = [{k: row[k] for k in ("name", "item_code", "qty", "wholesale_rate")} for row in lines]
 	status = save_review(order, modified, values)
+	if action == "Finalize":
+		if status != "Reviewed":
+			frappe.throw(f"{order} needs further review ({status}). No approval saved.")
+		checked = frappe.get_doc("Commerce Order", order)
+		if any(
+			float(old["wholesale_rate"]) != line.wholesale_rate
+			for old, line in zip(lines, checked.items, strict=True)
+		):
+			frappe.throw("Prices changed. Save verification only and review the new rates before approving.")
+		decide_order(receipt, order, "Approve", "Company review complete. Ready for a Sales Order draft.")
+		return {"status": "Ready for Draft"}
 	if status == "Reviewed":
 		record(
 			d,
@@ -149,8 +160,8 @@ def choices(field: str, query: str = "", company: str = ""):
 
 
 @frappe.whitelist(methods=["POST"])
-def batch_review(receipt: str, selection: str, verify: int = 0):
-	"""Read or verify a selection in one transaction. Never approve here."""
+def batch_review(receipt: str, selection: str, verify: int = 0, approve: int = 0):
+	"""Approve only on an explicit combined review request. Never create sales documents here."""
 	rows = frappe.parse_json(selection)
 	if not isinstance(rows, list) or not 1 <= len(rows) <= 100:
 		frappe.throw("Select 1–100 orders.")
@@ -184,8 +195,10 @@ def batch_review(receipt: str, selection: str, verify: int = 0):
 			identity_verified=1,
 			items=d["lines"],
 		)
-		outcome = advance(receipt, name, row["modified"], "Verify", frappe.as_json(changes))
-		if outcome["status"] != "Reviewed":
+		outcome = advance(
+			receipt, name, row["modified"], "Finalize" if approve else "Verify", frappe.as_json(changes)
+		)
+		if outcome["status"] != ("Ready for Draft" if approve else "Reviewed"):
 			frappe.throw(f"Review {name} individually. No orders were verified.")
 		result.append(name)
 	return result

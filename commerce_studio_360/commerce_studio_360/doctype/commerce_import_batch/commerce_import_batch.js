@@ -8,7 +8,7 @@ frappe.ui.form.on('Commerce Import Batch', {
         frm.add_custom_button(__('Import Center'), () => frappe.set_route('commerce-import-center'));
         if (frm.is_new()) return;
         if (frappe.user_roles.some(role=>['System Manager','Sales Manager'].includes(role))) {
-            frm.add_custom_button(__('Upload history'),()=>window.open('/commerce-submissions?staff=1&batch='+encodeURIComponent(frm.doc.name),'_blank','noopener'));
+            frm.add_custom_button(__('Review batch & history'),()=>window.open('/commerce-submissions?staff=1&batch='+encodeURIComponent(frm.doc.name),'_blank','noopener'));
         }
         if (frm.doc.status==='Pending') {
             frm.set_intro(__('Uploaded → Check upload history for customer submission → Process accepted file in Import Center → Verify orders'),'orange');

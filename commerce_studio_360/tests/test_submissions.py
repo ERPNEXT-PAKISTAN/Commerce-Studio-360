@@ -69,3 +69,25 @@ class TestInlineReview(TestCase):
 				with self.assertRaises(frappe.ValidationError):
 					review.batch_review("R", frappe.as_json(selection), 1)
 			advance.assert_not_called()
+
+	def test_bulk_finalization_is_explicit(self):
+		from commerce_studio_360 import submission_review as review
+
+		selection = frappe.as_json([dict(name="ORD", modified="v1", confirmed=1, reference="PDF-1")])
+		data = dict(
+			status="Needs Identity Review",
+			sales_order=None,
+			warehouse="W",
+			company="Co",
+			marketplace="Direct",
+			lines=[dict(item_code="I", wholesale_rate=2)],
+		)
+		with (
+			patch.object(review, "detail", return_value=data),
+			patch.object(frappe.db, "exists", return_value=True),
+			patch.object(review, "advance") as advance,
+		):
+			for approve, action, status in [(0, "Verify", "Reviewed"), (1, "Finalize", "Ready for Draft")]:
+				advance.return_value = {"status": status}
+				self.assertEqual(review.batch_review("R", selection, 1, approve), ["ORD"])
+				self.assertEqual(advance.call_args.args[3], action)
