@@ -8,10 +8,20 @@
 .bf .bf-done:not(:last-child):before{background:#61b59f}
 .bf li b{position:relative;display:grid;place-items:center;margin:0 auto 7px;border-radius:50%;height:35px;width:35px;background:#eaf0f6;color:#506076}
 .bf .bf-done b{background:#107b66;color:white}
-.bf .bf-active b{background:#275bd0;color:white;box-shadow:0 0 0 4px #e1ebff}
-:is(#receipts #results,#my-orders) .bf li button{display:block;position:relative;border:0;border-radius:8px;background:transparent;padding:0;margin:0;width:100%;font:inherit;color:#1748ad;text-align:inherit}
+.bf .bf-active b{background:var(--state-fg);color:white;box-shadow:0 0 0 5px var(--state-bg)}
+:is(#receipts #results,#my-orders) .bf li button{display:block;position:relative;border:0;border-radius:8px;background:transparent;padding:0;margin:0;width:100%;font:inherit;color:var(--state-fg);text-align:inherit}
 :is(#receipts #results,#my-orders) .bf li small{display:block;color:inherit;font-size:12px;font-weight:500;margin:3px 0}
-.bf li button small{text-decoration:underline;text-underline-offset:3px}
+
+:is(#receipts #results,#my-orders) .bf .bf-active,
+:is(#receipts #results,#my-orders) .bf .bf-active button{color:var(--state-fg)}
+:is(#receipts #results,#my-orders) .bf li.bf-active small{width:fit-content;margin:5px auto 0;background:var(--state-bg);color:var(--state-fg);font-weight:700;border-radius:14px;padding:3px 9px}
+.bf .bf-done{color:#086657}
+.bf li button:hover span{text-decoration:underline;text-underline-offset:3px}
+:is(#receipts #results,#my-orders) .bf .bf-top [data-flow="-1"]{background:#e8edfa;color:#394f8c}
+:is(#receipts #results,#my-orders) .bf .bf-top [data-flow="9"]{background:#ffe0e3;color:#9f1732}
+:is(#receipts #results,#my-orders) .bf .bf-top [data-flow="10"]{background:#ffedbf;color:#704b00}
+:is(#receipts,#my-orders) .bf.bf-closed{background:var(--state-bg);color:var(--state-fg)}
+
 #my-orders .mo-grid .bf-cell{padding:0 10px 14px;max-width:none;border-bottom:5px solid #e6edf4}
 #my-orders .bf-top button{white-space:nowrap}
 @media(max-width:950px){
@@ -21,4 +31,5 @@
  .bf li{text-align:left}
  .bf li b{float:left;width:27px;height:27px;margin:4px 9px 0 0}
  .bf-top strong{width:100%}
+ :is(#receipts #results,#my-orders) .bf li.bf-active small{margin:4px 0 0 36px;padding:2px 5px}
 }

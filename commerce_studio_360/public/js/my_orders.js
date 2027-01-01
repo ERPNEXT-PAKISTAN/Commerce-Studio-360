@@ -83,7 +83,7 @@
      }).join('');
      const events=uploads.map(r=>'<div><b>'+esc(r.receipt)+'</b> '+badge(r.status)+small(r.reason)+r.events.map(e=>small(e.time+' · '+e.status+' · '+(e.reason||''))).join('')+'</div>').join('');
      const history=events?'<details><summary>Upload history</summary>'+events+'</details>':'';
-     const counts=[...groups(rows,o=>o.state)].map(([s,os])=>'<button data-stage="'+s+'" data-batch="'+esc(key)+'">'+s+' · '+os.length+'</button>').join(' ');
+     const counts=[...groups(rows,o=>o.state)].map(([s,os])=>'<button data-stage="'+s+'" data-state="'+s+'" data-batch="'+esc(key)+'">'+s+' · '+os.length+'</button>').join(' ');
      body+=cells([esc(original?.uploaded.slice(0,10)||rows[0]?.date),rows.length?jump('details',key,key||'Unbatched'):esc(key),
        actions||pdf(rows[0]),rows.length?done+' / '+rows.length+' completed'+small(rows.filter(o=>o.dispatch).length+' dispatched'):badge(original.status),
        '<div class="actions">'+counts+'</div>'+history,rows.length?jump('details',key,'View orders'):small(original.reason)]);
@@ -125,7 +125,7 @@
  function render(){
    const f=Object.fromEntries(new FormData(form));
    const base=orders.filter(o=>matches(o,f)),list=base.filter(o=>!f.status||o.state===f.status||flow.filters[flow.step(o)]===f.status);
-   $('.mo-counts').innerHTML=['',...states.slice(0,5)].map((s,i)=>'<button data-count="'+s+'" style="--accent:'+['#56456b','#995409','#365eac','#864599','#057583','#17683c'][i]+'" aria-pressed="'+(s===f.status)+'">'+(s||'Total Orders')+'<b>'+(s?base.filter(o=>o.state===s).length:base.length)+'</b></button>').join('');
+   $('.mo-counts').innerHTML=['',...states.slice(0,5)].map((s,i)=>'<button data-count="'+s+'" data-state="'+s+'"  aria-pressed="'+(s===f.status)+'">'+(s||'Total Orders')+'<b>'+(s?base.filter(o=>o.state===s).length:base.length)+'</b></button>').join('');
    tabs.forEach(b=>{if(b.dataset.tab===tab)b.setAttribute('aria-current','page');else b.removeAttribute('aria-current')});
    $('#view-title').textContent=tabs.find(b=>b.dataset.tab===tab).textContent;
    $('#count').textContent=list.length+' orders · Qty '+list.reduce((s,o)=>s+o.lines.filter(l=>!f.item||matchItem(l,f.item)).reduce((n,l)=>n+Number(l.qty),0),0);

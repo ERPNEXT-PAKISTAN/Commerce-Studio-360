@@ -409,7 +409,7 @@
      $('.metrics').replaceChildren();
      for(const [s,n] of [['',rows.length],...counts]){
        const b=document.createElement('button');b.innerHTML=esc(s||'All uploads')+'<b>'+n+'</b>';
-       b.dataset.status=s;b.onclick=()=>{filter.value=s;render()};$('.metrics').append(b);
+       b.dataset.status=s;b.dataset.state=s;b.onclick=()=>{filter.value=s;render()};$('.metrics').append(b);
      }
      render();
      if(staff&&params.has('order')){

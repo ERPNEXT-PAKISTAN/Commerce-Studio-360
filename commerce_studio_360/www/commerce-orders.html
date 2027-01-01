@@ -6,7 +6,7 @@
 {% elif not customer %}<p>Ask your reseller administrator to link this login to one customer.</p>
 {% else %}
 {{ nav.tabs('orders') }}
-<link rel="stylesheet" href="/assets/commerce_studio_360/css/order_status.css?v=2">
+<link rel="stylesheet" href="/assets/commerce_studio_360/css/order_status.css?v=3">
 <link rel="stylesheet" href="/assets/commerce_studio_360/css/my_orders.css?v=1">
 <div class="mo" id="my-orders" data-records="{{ payload|e }}">
 <header><div><small>{{ customer|e }}</small><h1>My Orders</h1></div><a href="/commerce-order-upload">Upload orders</a></header>
@@ -28,9 +28,9 @@
 <dialog><div class="mo-tools"><b></b><button>Close</button></div><div id="attachment"></div></dialog>
 </div>
 <script src="/assets/commerce_studio_360/js/parcel_links.js?v=2"></script>
-<link rel="stylesheet" href="/assets/commerce_studio_360/css/batch_flow.css?v=1">
-<script src="/assets/commerce_studio_360/js/batch_flow.js?v=1"></script>
-<script src="/assets/commerce_studio_360/js/my_orders.js?v=2"></script>
+<link rel="stylesheet" href="/assets/commerce_studio_360/css/batch_flow.css?v=2">
+<script src="/assets/commerce_studio_360/js/batch_flow.js?v=2"></script>
+<script src="/assets/commerce_studio_360/js/my_orders.js?v=3"></script>
 {{ nav.pager('orders') }}
 {% endif %}
 {% endblock %}

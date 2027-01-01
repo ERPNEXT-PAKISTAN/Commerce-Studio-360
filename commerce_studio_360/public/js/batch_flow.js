@@ -1,5 +1,6 @@
 window.CommerceBatchFlow=(()=>{
  const labels=['Upload','Submit','Process','Verify','Approve','Sales order','Dispatch','Settlement'];
+ const colors=['Uploaded','Submitted','Processing','Needs review','Verified','Approved','Dispatched','Awaiting invoice'];
  const filters=['','','','Awaiting verification','Awaiting approval','Awaiting Sales Order','Awaiting dispatch','Awaiting settlement','Completed','Rejected','Needs attention'];
  function step(o){
    switch(o.stage){
@@ -18,7 +19,7 @@ window.CommerceBatchFlow=(()=>{
    for(const o of rows)counts[step(o)]++;
    const n=rows.length,done=counts[8];
    const closed=!n&&['Duplicate','Rejected'].includes(receipt.status);
-   if(closed)return '<div class="bf">'+(receipt.status==='Duplicate'?'Duplicate · Follow the original batch.':'Rejected · See upload history.')+'</div>';
+   if(closed)return '<div class="bf bf-closed" data-state="'+receipt.status+'">'+(receipt.status==='Duplicate'?'Duplicate · Follow the original batch.':'Rejected · See upload history.')+'</div>';
    const waiting=n?counts.findIndex((v,i)=>i<8&&v):receipt.manual?1:2;
    const owner=waiting===1?'Customer action required':waiting===-1&&!counts[10]?'Batch closed':'Customer complete → Company action';
    const button=(i,text)=>'<button type="button" data-flow="'+i+'">'+text+'</button>';
@@ -30,7 +31,7 @@ window.CommerceBatchFlow=(()=>{
      const finished=!active&&!!passed;
      const caption=counts[i]?counts[i]+' waiting':active?'Current':finished?'Done':'Pending';
      const content='<b>'+(finished?'✓':i+1)+'</b><span>'+label+'</span><small>'+caption+'</small>';
-     return '<li class="'+(active?'bf-active':finished?'bf-done':'')+'">'+
+     return '<li data-state="'+colors[i]+'" class="'+(active?'bf-active':finished?'bf-done':'')+'">'+
       (counts[i]?button(i,content):'<div>'+content+'</div>')+'</li>';
    }).join('');
    return '<section class="bf"><div class="bf-top"><strong>'+owner+'</strong>'+totals+'</div><ol>'+steps+'</ol></section>';

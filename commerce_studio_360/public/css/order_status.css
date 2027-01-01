@@ -7,7 +7,7 @@
   line-height:1.4;
   margin-block:2px;
 }
-:is([data-state="Needs review"],[data-state="Under review"],[data-state="Needs Identity Review"],[data-state="Manual review"],[data-state="Needs Review"]) {--state-bg:#fff0c2;--state-fg:#814300}
+:is([data-state="Needs review"],[data-state="Under review" i],[data-state="Needs Identity Review"],[data-state="Manual review"],[data-state="Needs Review"]) {--state-bg:#fff0c2;--state-fg:#814300}
 :is([data-state="Verified"],[data-state="Reviewed"],[data-state="Ready to submit"]) {--state-bg:#dcecff;--state-fg:#144c99}
 :is([data-state="Approved"],[data-state="Ready for Draft"],[data-state="Accepted"]) {--state-bg:#ece2ff;--state-fg:#6226a3}
 :is([data-state="Sales draft"],[data-state="Draft"],[data-state="Draft Created"],[data-state="Uploaded"]) {--state-bg:#e9eaf7;--state-fg:#474773}
@@ -23,3 +23,24 @@
 :is([data-state="Rejected"],[data-state="Overdue"],[data-state="Submission failed"],[data-state="Extraction failed"]) {--state-bg:#ffe0e3;--state-fg:#9f1732}
 :is([data-state="Duplicate"],[data-state="Cancelled"],[data-state="Closed"]) {--state-bg:#e5e7eb;--state-fg:#414955}
 #receipts .batch-summary button[data-state][aria-pressed=true] {outline:2px solid currentColor;outline-offset:1px}
+
+[data-state="Processing"] {--state-bg:#e2efff;--state-fg:#3546a0}
+[data-state="Not printed"] {--state-bg:#eef1f5;--state-fg:#535f74}
+[data-state="Uploaded"] {--state-bg:#f0e6fa;--state-fg:#734292}
+[data-state="Submitted"] {--state-bg:#d5f5f3;--state-fg:#036660}
+[data-state="Awaiting verification"] {--state-bg:#fff0c2;--state-fg:#814300}
+[data-state="Awaiting approval"] {--state-bg:#dcecff;--state-fg:#144c99}
+[data-state="Awaiting Sales Order"] {--state-bg:#ece2ff;--state-fg:#6226a3}
+[data-state="Awaiting dispatch"] {--state-bg:#ccf5ee;--state-fg:#075c54}
+[data-state="Awaiting settlement"] {--state-bg:#ffe3cf;--state-fg:#94380b}
+#my-orders .mo-counts button,#receipts .metrics button[data-state],#my-orders button[data-stage] {
+ --accent:var(--state-fg,#503659);
+ background:var(--state-bg,#f1edf6);color:var(--accent);border-color:transparent;
+}
+#my-orders .mo-counts button,#receipts .metrics button[data-state] {
+ border-top:3px solid var(--accent);
+}
+#my-orders .mo-counts button[aria-pressed=true],#receipts .metrics button[data-state][aria-pressed=true] {
+ background:var(--accent);color:white;box-shadow:none;
+}
+#my-orders .mo-counts button[aria-pressed=true] b,#receipts .metrics button[data-state] b {color:inherit}
