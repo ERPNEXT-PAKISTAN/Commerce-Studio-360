@@ -26,7 +26,7 @@ def get_context(context):
 	else:
 		customer = _portal_customer()
 	context.customer = customer
-	context.group = "customer" if _value("group") == "customer" else "item"
+	context.group = "customer" if context.staff and _value("group") == "customer" else "item"
 	context.title = "Orders by customer" if context.group == "customer" else "Orders by item"
 	context.query = _value("q")
 	context.batch = _value("batch")

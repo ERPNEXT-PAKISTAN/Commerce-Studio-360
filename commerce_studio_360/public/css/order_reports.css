@@ -29,8 +29,8 @@
 .co-list thead th{background:#503659;color:white;position:sticky;top:0;z-index:2}
 .co-list thead th:first-child{width:22%}
 .co-list thead th:nth-child(2){width:8%}
-.co-list thead th:nth-child(4){width:18%}
-.co-list thead th:nth-child(6){width:11%}
+.co-list thead th:nth-last-child(4){width:18%}
+.co-list thead th:nth-last-child(2){width:11%}
 .co-list :is(th,td){padding:12px;overflow-wrap:anywhere;vertical-align:middle;text-align:left}
 .co-list tbody th{padding:0}
 .co-list .group-title{background:#e7f4f1;padding:12px 14px;border-left:4px solid #17776f;color:#154d49;width:100%;text-align:left}

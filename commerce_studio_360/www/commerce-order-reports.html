@@ -6,11 +6,11 @@
 <link rel="stylesheet" href="/assets/commerce_studio_360/css/portal_width.css?v=1">
 <link rel="stylesheet" href="/assets/commerce_studio_360/css/order_status.css?v=1">
 <link rel="stylesheet" href="/assets/commerce_studio_360/css/commerce_order_tabs.css?v=1">
-<link rel="stylesheet" href="/assets/commerce_studio_360/css/order_reports.css?v=1">
+<link rel="stylesheet" href="/assets/commerce_studio_360/css/order_reports.css?v=2">
 <div class="ca co-list">
 <header>
 {% if staff %}<div>COMMERCE STUDIO 360<h1>Order Reports</h1></div><a href="/commerce-submissions?staff=1">Submission inbox</a><a href="/desk/commerce-register">Order register</a><a href="/commerce-batch-report?staff=1">Batch report</a>
-{% else %}<div>ORDERS<h1>{{ customer|e }}</h1></div><a href="/commerce-order-upload">Upload orders</a>{% endif %}
+{% else %}<div>ORDERS<h1>Order Reports</h1></div><a href="/commerce-order-upload">Upload orders</a>{% endif %}
 </header>
 <div class="report-totals">
 <div>Orders<strong>{{ total_orders }}</strong></div>
@@ -23,10 +23,10 @@
 {% endif %}
 <div class="report-heading">
 <h2>{{ title|e }}</h2>
-<nav class="group-switch" aria-label="Group orders">
+{% if staff %}<nav class="group-switch" aria-label="Group orders">
 <a href="{{ item_url|e }}" {% if group=='item' %}aria-current="page"{% endif %}><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2 2 7v10l10 5 10-5V7zM2 7l10 5 10-5M12 12v10M7 4.5l10 5"/></svg>By item</a>
 <a href="{{ customer_url|e }}" {% if group=='customer' %}aria-current="page"{% endif %}><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="8" r="4"/><path d="M2 21v-2a6 6 0 0 1 6-5h2a6 6 0 0 1 6 5v2M16 4a4 4 0 0 1 0 8m2 3q4 1 4 6"/></svg>By customer</a>
-</nav></div>
+</nav>{% endif %}</div>
 <form method="get">
 <input type="hidden" name="group" value="{{ group }}">
 {% if staff %}<input type="hidden" name="staff" value="1">{% endif %}
@@ -41,17 +41,18 @@
 {% if groups %}
 <div class="grid" tabindex="0" role="region" aria-label="{{ title|e }}">
 <table>
-<thead><tr>{% for heading in ['Item name','Qty','Customer','Order / batch','Order status','Order PDF','Print status'] %}<th scope="col">{{ heading }}</th>{% endfor %}</tr></thead>
+<thead><tr>{% set columns = ['Item name','Qty'] + (['Customer'] if staff else []) + ['Order / batch','Order status','Order PDF','Print status'] %}
+{% for heading in columns %}<th scope="col">{{ heading }}</th>{% endfor %}</tr></thead>
 {% for g in groups %}
 <tbody>
-<tr><th colspan="7" scope="rowgroup"><button class="group-title" type="button" aria-expanded="true">
+<tr><th colspan="{{ columns|length }}" scope="rowgroup"><button class="group-title" type="button" aria-expanded="true">
 <strong>{{ (g.label if group=='customer' else (g.rows[0][1].erp_name or 'Unmatched'))|e }}</strong>
 <span>{{ g.orders|length }} {{ 'order' if g.orders|length == 1 else 'orders' }}</span><b>Qty · {{ '%g'|format(g.qty) }}</b>
 </button></th></tr>
 {% for o,line in g.rows %}<tr>
 <td data-label="Item name"><b>{{ (line.erp_name or 'Unmatched')|e }}</b></td>
 <td data-label="Qty">{{ '%g'|format(line.qty or 0) }} {{ (line.unit or '')|e }}</td>
-<td data-label="Customer">{{ (o.customer or '—')|e }}</td>
+{% if staff %}<td data-label="Customer">{{ (o.customer or '—')|e }}</td>{% endif %}
 <td data-label="Order / batch"><a href="{% if staff %}/desk/commerce-order/{{ o.name|urlencode }}{% else %}/commerce-orders?order={{ o.name|urlencode }}#orders{% endif %}">{{ o.name|e }}</a>
 <small>{{ (o.external_order_id or '')|e }}</small><small>{{ (o.confirmed or '')|e }}</small>
 {% if o.import_batch %}<a href="/commerce-batch-report?{% if staff %}staff=1&amp;{% endif %}batch={{ o.import_batch|urlencode }}">{{ o.import_batch|e }}</a>{% endif %}</td>

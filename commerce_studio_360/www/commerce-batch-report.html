@@ -39,7 +39,7 @@
 </style>
 <div class="br360">
 <div class="bar"><h1>Batch and item report</h1>{% if staff %}<a href="/desk/commerce-import-center">Import Center</a>{% else %}<strong>{{ customer|e }}</strong>{% endif %}</div>
-<div class="paging"><a href="/commerce-order-reports?group=item{% if staff %}&amp;staff=1{% endif %}">Orders by item</a><a href="/commerce-order-reports?group=customer{% if staff %}&amp;staff=1{% endif %}">Orders by customer</a></div>
+<div class="paging"><a href="/commerce-order-reports?group=item{% if staff %}&amp;staff=1{% endif %}">Orders by item</a>{% if staff %}<a href="/commerce-order-reports?group=customer&amp;staff=1">Orders by customer</a>{% endif %}</div>
 <form method="get">
 {% if staff %}<input type="hidden" name="staff" value="1"><label>Customer<input name="customer" value="{{ customer|e }}" placeholder="Customer ID"></label>{% endif %}
 <label>Batch number<input name="batch" value="{{ batch|e }}" placeholder="C360-BAT-00003"></label>
