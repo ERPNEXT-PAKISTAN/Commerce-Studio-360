@@ -61,7 +61,7 @@ frappe.CommerceRegister = class extends frappe.CommerceOperations {
     addStyle(){
         if(document.querySelector('#co-register-css'))return;
         $('<style id="co-register-css">').text(`
-        .co-sheet{max-height:66vh;overflow:auto}
+        .co-sheet{max-height:92vh;overflow:auto}
         .co-sheet thead{position:sticky;top:0;z-index:3;background:var(--card-bg)}
         .co-sheet td,.co-sheet th{padding:9px 12px}
         .co-sheet .co-steps td{padding-top:3px;border-bottom:1px solid var(--border-color)}
@@ -238,7 +238,7 @@ frappe.CommerceRegister = class extends frappe.CommerceOperations {
         const dlg=new frappe.ui.Dialog({title:'Original courier documents · '+message.count+' orders',size:'extra-large',
             fields:[{fieldtype:'HTML',fieldname:'preview'}]});
         const url=URL.createObjectURL(new Blob([Uint8Array.from(atob(message.pdf),c=>c.charCodeAt(0))],{type:'application/pdf'}));
-        const frame=$('<iframe title="Selected orders" style="width:100%;height:60vh;border:0">').attr('src',url).appendTo(dlg.fields_dict.preview.$wrapper);
+        const frame=$('<iframe title="Selected orders" style="width:100%;height:78vh;border:0">').attr('src',url).appendTo(dlg.fields_dict.preview.$wrapper);
         dlg.set_primary_action('Confirm all printed',()=>frappe.confirm('Did every selected document print successfully?',async()=>{
             await frappe.call('commerce_studio_360.fulfilment.confirm_labels',{token:message.token});
             dlg.hide();this.selected.clear();await this.load();
@@ -282,7 +282,7 @@ frappe.CommerceRegister = class extends frappe.CommerceOperations {
                 });
             }});
         const panel=dlg.fields_dict.report.$wrapper;
-        panel.html('<p></p><div style="max-height:56vh;overflow:auto"><table class="table"><thead style="background:var(--control-bg);position:sticky;top:0"><tr><th><input type="checkbox" aria-label="Select eligible orders"></th><th>Order / customer</th><th>Tracking</th><th>Checks</th><th>Available wholesale prices</th></tr></thead><tbody></tbody></table></div>');
+        panel.html('<p></p><div style="max-height:75vh;overflow:auto"><table class="table"><thead style="background:var(--control-bg);position:sticky;top:0"><tr><th><input type="checkbox" aria-label="Select eligible orders"></th><th>Order / customer</th><th>Tracking</th><th>Checks</th><th>Available wholesale prices</th></tr></thead><tbody></tbody></table></div>');
         panel.find('p').text(action?'Review warnings before selecting. ERPNext validates each order separately.':'Only zero or empty wholesale rates with a selling price will be filled. Review each updated order again.');
         for(const r of rows){
             const eligible=action?!r.reasons.length&&r.status===(approve?'Reviewed':'Ready for Draft'):r.rates.length>0;

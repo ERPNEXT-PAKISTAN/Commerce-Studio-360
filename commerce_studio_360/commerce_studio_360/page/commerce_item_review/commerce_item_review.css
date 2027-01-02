@@ -11,7 +11,7 @@
 .ir-stats div:nth-child(4) b{color:#bd640f}
 .ir-filter input{flex:1;min-width:200px}
 .ir-filter select{width:180px}
-.ir-grid{max-height:62vh;overflow:auto;border-radius:10px;border:1px solid var(--border-color);margin:12px 0}
+.ir-grid{max-height:92vh;overflow:auto;border-radius:10px;border:1px solid var(--border-color);margin:12px 0}
 .ir table{width:100%;min-width:1090px;table-layout:fixed;font-size:13px}
 .ir th,.ir td{padding:12px;vertical-align:top;overflow-wrap:anywhere;border-bottom:1px solid var(--border-color)}
 .ir th{position:sticky;top:0;z-index:2;color:white;background:#513652}

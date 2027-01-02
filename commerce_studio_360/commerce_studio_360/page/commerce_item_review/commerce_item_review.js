@@ -49,7 +49,7 @@ frappe.pages['commerce-item-review'].on_page_load = wrapper => {
                 }finally{dlg.enable_primary_action()}
             }});
         const panel=dlg.fields_dict.rows.$wrapper;
-        panel.html('<p>Only checked rows will change. Missing rates require review before approval. No orders will be approved or posted.</p><div style="max-height:55vh;overflow:auto"><table class="table"><thead><tr><th><input type="checkbox" aria-label="Select all rows"></th><th>Order / Customer</th><th>Source</th><th>Qty</th><th>ERPNext Item</th><th>Wholesale</th></tr></thead><tbody></tbody></table></div>');
+        panel.html('<p>Only checked rows will change. Missing rates require review before approval. No orders will be approved or posted.</p><div style="max-height:74vh;overflow:auto"><table class="table"><thead><tr><th><input type="checkbox" aria-label="Select all rows"></th><th>Order / Customer</th><th>Source</th><th>Qty</th><th>ERPNext Item</th><th>Wholesale</th></tr></thead><tbody></tbody></table></div>');
         for(const r of proposed){
             const {doc:d,line:l}=source.get(r.row);
             $('<tr>').html(`<td><input type="checkbox" aria-label="Select ${esc(r.order)} row ${esc(l.idx)}"></td><td>${esc(r.order)}<br>${esc(d.customer)}<br>${esc(d.tracking_number)}</td><td>${esc(l.product_name)}<br>${esc(l.seller_sku||l.external_sku||l.barcode)} · ${esc(l.variant)} ${esc(l.attributes)}</td><td>${esc(r.qty)} ${esc(r.unit)}</td><td>${esc(r.target)}<br>${esc(r.item_name)}</td><td>${r.rate>0?esc(r.rate):'<strong class="text-warning">Missing rate</strong>'}<br>${esc(r.price_list)}</td>`).appendTo(panel.find('tbody'));

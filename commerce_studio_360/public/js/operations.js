@@ -273,7 +273,7 @@ frappe.CommerceOperations = class {
         if(report)columns.push('Batch','Sales Order','Delivery Note','Sales Invoice','Payment');
         columns.forEach(h=>$('<th>').text(h).appendTo(head));
         const tbody=$('<tbody>').appendTo(table);
-        for(const r of rows.slice(this.offset,this.offset+30)){
+        for(const r of rows.slice(this.offset,this.offset+50)){
             const tr=$('<tr>').appendTo(tbody);
             const cell=()=>$('<td>').appendTo(tr);
             const small=(el,t)=>$('<small>').text(t||'—').appendTo(el);
@@ -304,8 +304,8 @@ frappe.CommerceOperations = class {
             }
         }
         const footer=$('<div class="co-footer">').appendTo(this.body);
-        footer.text(rows.length ? (this.offset+1)+'–'+Math.min(this.offset+30,rows.length)+' of '+rows.length:'No orders match these filters');
-        for(const [t,d] of [['Previous',-30],['Next',30]])$('<button class="btn btn-default btn-sm">').text(t)
+        footer.text(rows.length ? (this.offset+1)+'–'+Math.min(this.offset+50,rows.length)+' of '+rows.length:'No orders match these filters');
+        for(const [t,d] of [['Previous',-50],['Next',50]])$('<button class="btn btn-default btn-sm">').text(t)
             .prop('disabled',this.offset+d<0||this.offset+d>=rows.length).click(()=>{this.offset+=d;this.render()}).appendTo(footer);
     }
     async act(r){
@@ -359,7 +359,7 @@ frappe.CommerceOperations = class {
             fields:[{fieldname:'preview',fieldtype:'HTML'}]});
         const body=dlg.fields_dict.preview.$wrapper;
         const toolbar=$('<div class="co-footer">').appendTo(body);
-        const frame=$('<iframe title="Courier document" style="width:100%;height:60vh;border:0">').appendTo(body);
+        const frame=$('<iframe title="Courier document" style="width:100%;height:78vh;border:0">').appendTo(body);
         const reason=r.printed_on?$('<input class="form-control" placeholder="Required reason for reprint">').insertBefore(toolbar):null;
         let url,current;
         const load=async(selection='')=>{

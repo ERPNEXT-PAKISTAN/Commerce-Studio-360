@@ -27,7 +27,7 @@
 .c360-file { white-space:nowrap; padding:7px 10px; max-width:220px; overflow:hidden; text-overflow:ellipsis; }
 .c360-file.active,.c360-order.active,.c360-page.active { color:#5421aa; border-color:#9d76df; background:#f5efff; }
 .c360-preview { margin:0 20px; border:1px solid var(--c360-border); border-radius:10px; overflow:hidden; background:#f8f7fb; min-height:410px; }
-.c360-preview iframe { width:100%; height:min(67vh,720px); min-height:410px; border:0; background:#fff; }
+.c360-preview iframe { width:100%; height:min(85vh,1100px); min-height:410px; border:0; background:#fff; }
 .c360-empty,.c360-tabular-note { display:grid; place-items:center; min-height:410px; padding:20px; color:var(--c360-muted); text-align:center; }
 .c360-pages { display:flex; gap:6px; overflow:auto; padding:12px 20px; }
 .c360-page { padding:6px 9px; white-space:nowrap; }
@@ -47,7 +47,7 @@
 .c360-order span { font-size:11px; opacity:.75; white-space:nowrap; }
 .c360-order .c360-order-recipient { color:#4c1d95; font-weight:700; opacity:1; }
 .c360-selected-recipient { margin-top:4px; color:#5421aa; font-size:12px; font-weight:600; }
-.c360-details { padding:16px 20px; max-height:72vh; overflow:auto; }
+.c360-details { padding:16px 20px; max-height:90vh; overflow:auto; }
 .c360-review-note { background:#effaf5; color:#176244; padding:9px 11px; border-radius:8px; margin-bottom:14px; }
 .c360-review-note.warn { background:#fff8ea; color:#8a5200; }
 .c360-fields { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:9px; }
@@ -103,7 +103,7 @@
 .c360-root .cc-erp button{white-space:normal;max-width:100%}
 .cc-controls{display:flex;gap:15px;align-items:center;margin:0 0 12px;flex-wrap:wrap}
 .cc-controls input.form-control{flex:1;min-width:200px}
-.cc-scroll{overflow:auto;max-height:60vh}
+.cc-scroll{overflow:auto;max-height:86vh}
 .cc-scroll table{width:100%;min-width:780px;table-layout:fixed}
 .cc-scroll th,.cc-scroll td{padding:10px;overflow-wrap:anywhere;vertical-align:top;border-bottom:1px solid var(--border-color)}
 .cc-scroll th{position:sticky;top:0;background:#503453;color:white}

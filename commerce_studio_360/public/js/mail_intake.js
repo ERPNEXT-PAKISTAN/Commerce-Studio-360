@@ -40,7 +40,7 @@ frappe.commerceMailbox=center=>{
         for(const [label,dest,disabled] of [['Previous',offset-50,!offset],['Next',offset+50,!data.more]])
             $('<button type="button" class="btn btn-default btn-sm mr-2">').text(label).prop('disabled',disabled).click(()=>load(dest)).appendTo(nav);
         if(!data.rows.length)return $('<p>').text('No supported attachments on this page. Check the dates, try the next page or include images.').appendTo(box);
-        const table=$('<table class="table table-bordered"><thead style="background:#ece7fa"><tr><th><input type="checkbox" aria-label="Select all on page"></th><th>Received</th><th>Sender</th><th>Original email</th><th>Attachment</th><th>Size</th><th>Linked batch</th></tr></thead><tbody></tbody></table>').appendTo($('<div style="overflow:auto;max-height:45vh">').appendTo(box));
+        const table=$('<table class="table table-bordered"><thead style="background:#ece7fa"><tr><th><input type="checkbox" aria-label="Select all on page"></th><th>Received</th><th>Sender</th><th>Original email</th><th>Attachment</th><th>Size</th><th>Linked batch</th></tr></thead><tbody></tbody></table>').appendTo($('<div style="overflow:auto;max-height:72vh">').appendTo(box));
         table.find('thead input').on('change',e=>table.find('tbody input').prop('checked',e.target.checked));
         for(const r of data.rows){
             const tr=$('<tr>').appendTo(table.find('tbody'));

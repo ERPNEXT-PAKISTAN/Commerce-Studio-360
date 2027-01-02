@@ -17,7 +17,7 @@
 .co-filters{grid-template-columns:2fr repeat(4,1fr)}
 .co-filters .form-control{height:36px;min-width:0}
 .co-table table{width:100%;white-space:nowrap;font-size:13px}
-.co-table th,.co-table td{padding:14px 12px;border-bottom:1px solid var(--border-color);vertical-align:middle}
+.co-table th,.co-table td{padding:9px 12px;border-bottom:1px solid var(--border-color);vertical-align:middle}
 .co-table th{font-size:12px;color:var(--text-muted);background:var(--control-bg)}
 .co-table a{font-weight:600;color:var(--primary-color,#6743bb)}
 .co-table small{margin-top:5px}
@@ -137,7 +137,7 @@
 .co-stages strong{font-size:21px}
 .co-stages button:hover{border-color:var(--accent)}
 .co-stages button[aria-pressed=true]{background:var(--accent);color:white;border-color:var(--accent)}
-.co-staff-panel{width:100%;height:78vh;border:1px solid var(--border-color);border-radius:12px}
+.co-staff-panel{width:100%;height:93vh;border:1px solid var(--border-color);border-radius:12px}
 .co-directory{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(260px,100%),1fr));align-items:stretch;gap:18px}
 .co-directory section{border:1px solid var(--border-color);border-radius:14px;padding:20px}
 .co-directory button{display:block;width:100%;text-align:left;padding:12px 5px;border:0;border-top:1px solid var(--border-color);background:none;color:var(--text-color)}

@@ -10,8 +10,8 @@
 <link rel="stylesheet" href="/assets/commerce_studio_360/css/portal_width.css?v=1">
 <link rel="stylesheet" href="/assets/commerce_studio_360/css/order_status.css?v=1">
 <link rel="stylesheet" href="/assets/commerce_studio_360/css/commerce_order_tabs.css?v=2">
-<link rel="stylesheet" href="/assets/commerce_studio_360/css/order_reports.css?v=3">
-<div class="ca co-list">
+<link rel="stylesheet" href="/assets/commerce_studio_360/css/order_reports.css?v=4">
+<div class="ca co-list" data-group="{{ group|e }}">
 <header>
 {% if staff %}<div>COMMERCE STUDIO 360<h1>Order Reports</h1></div><a href="/commerce-submissions?staff=1">Submission inbox</a><a href="/desk/commerce-register">Order register</a><a href="/commerce-batch-report?staff=1">Batch report</a>
 {% else %}<div>ORDERS<h1>Order by Items</h1></div><a href="/commerce-order-upload">Upload orders</a>{% endif %}
@@ -41,11 +41,11 @@
 <label>Print status<select name="printed"><option value="">All</option>{% for s in ['Printed','Not printed'] %}<option {% if printed==s %}selected{% endif %}>{{ s }}</option>{% endfor %}</select></label>
 <button>Filter</button><a href="?group={{ group }}{% if staff %}&amp;staff=1{% endif %}">Reset</a>
 </form>
-<div class="report-note"><span>Viewing a PDF leaves the print status unchanged.</span>{% if groups %}<button type="button" id="toggle-groups">Collapse all</button>{% endif %}</div>
+<div class="report-note"><span>Viewing a PDF leaves the print status unchanged.</span>{% if groups %}<button type="button" id="toggle-groups">Collapse all</button><button type="button" id="focus-grid" aria-pressed="false">Expand table</button>{% endif %}</div>
 {% if groups %}
 <div class="grid" tabindex="0" role="region" aria-label="{{ title|e }}">
 <table>
-<thead><tr>{% set columns = ['Date','Item name','Qty'] + (['Customer'] if staff else []) + ['Order / batch','Order status','Order PDF','Print status'] %}
+<thead><tr>{% set columns = ['Date','Item name','Qty'] + (['Customer'] if staff else []) + ['Order','Batch','Order status','Order PDF','Print status'] %}
 {% for heading in columns %}<th scope="col">{{ heading }}</th>{% endfor %}</tr></thead>
 {% for g in groups %}
 <tbody>
@@ -58,9 +58,10 @@
 <td data-label="Item name"><b>{{ (line.erp_name or 'Unmatched')|e }}</b></td>
 <td data-label="Qty">{{ '%g'|format(line.qty or 0) }} {{ (line.unit or '')|e }}</td>
 {% if staff %}<td data-label="Customer">{{ (o.customer or '—')|e }}</td>{% endif %}
-<td data-label="Order / batch"><a href="{% if staff %}/desk/commerce-order/{{ o.name|urlencode }}{% else %}/commerce-orders?order={{ o.name|urlencode }}#orders{% endif %}">{{ o.name|e }}</a>
-<small>{{ (o.external_order_id or '')|e }}</small><small>{{ (o.confirmed or '')|e }}</small>
-{% if o.import_batch %}<a href="/commerce-batch-report?{% if staff %}staff=1&amp;{% endif %}batch={{ o.import_batch|urlencode }}">{{ o.import_batch|e }}</a>{% endif %}</td>
+<td data-label="Order"><a href="{% if staff %}/desk/commerce-order/{{ o.name|urlencode }}{% else %}/commerce-orders?order={{ o.name|urlencode }}#orders{% endif %}">{{ o.name|e }}</a>
+<small>{{ (o.external_order_id or '')|e }}</small><small>{{ (o.confirmed or '')|e }}</small></td>
+<td data-label="Batch">
+{% if o.import_batch %}<a href="/commerce-batch-report?{% if staff %}staff=1&amp;{% endif %}batch={{ o.import_batch|urlencode }}">{{ o.import_batch|e }}</a>{% else %}—{% endif %}</td>
 <td data-label="Order status"><span class="tag" data-state="{{ o.stage|e }}">{{ o.stage|e }}</span>{% if o.handed_over_on %}<small>Dispatched · {{ o.handed_over_on.strftime("%Y-%m-%d") }}</small>{% endif %}</td>
 <td data-label="Order PDF">{% if o.pdf %}<a class="pdf-link" target="_blank" rel="noopener" href="/api/method/commerce_studio_360.source_history.report_pdf?order={{ o.name|urlencode }}&amp;staff={{ 1 if staff else 0 }}">View PDF ↗</a>{% else %}No PDF{% endif %}</td>
 <td data-label="Print status"><span class="tag" data-state="{{ o.print_status }}">{{ o.print_status }}</span>{% if o.printed_on %}<small>{{ o.printed_on.strftime('%Y-%m-%d %H:%M') }}</small>{% endif %}</td>
@@ -72,6 +73,19 @@
 (()=>{
  const all=document.getElementById('toggle-groups');
  if(!all)return;
+ const expand=document.getElementById('focus-grid');
+ const report=expand.closest('.co-list');
+ function focusTable(active){
+   report.classList.toggle('table-focus',active);
+   expand.setAttribute('aria-pressed',String(active));
+   expand.textContent=active?'Restore view':'Expand table';
+   if(active)report.querySelector('.grid').focus();
+   else expand.focus();
+ }
+ expand.onclick=()=>focusTable(!report.classList.contains('table-focus'));
+ document.addEventListener('keydown',e=>{
+   if(e.key==='Escape'&&report.classList.contains('table-focus'))focusTable(false);
+ });
  const groups=[...document.querySelectorAll('.co-list .group-title')];
  function setOpen(btn,open){
    btn.setAttribute('aria-expanded',String(open));

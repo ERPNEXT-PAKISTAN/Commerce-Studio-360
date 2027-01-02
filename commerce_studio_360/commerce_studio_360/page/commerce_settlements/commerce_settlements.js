@@ -81,7 +81,7 @@ frappe.pages['commerce-settlements'].on_page_load=wrapper=>{
         $('<p>').text('One row per order. Use positive fees, shipping deductions and refunds. The CSV sets the period. This checks statement arithmetic and order references only. No payments are posted.').appendTo(panel);
         $('<a download="commerce-payout.csv">').attr('href','data:text/csv;charset=utf-8,'+encodeURIComponent('marketplace,external_order_id,currency,gross,fees,shipping,refunds,net_paid\r\n')).text('Download CSV template').appendTo(panel);
         const input=$('<input type="file" accept=".csv" class="form-control my-3" aria-label="Payout CSV">').appendTo(panel);
-        const output=$('<div style="overflow:auto;max-height:52vh">').appendTo(panel);
+        const output=$('<div style="overflow:auto;max-height:78vh">').appendTo(panel);
         input.on('change',async()=>{
             output.empty();
             const file=input[0].files[0];

@@ -24,15 +24,18 @@
 .co-list form a{line-height:41px}
 .co-list .report-note{justify-content:space-between;margin:14px 0;font-size:13px;color:#57647c}
 .co-list #toggle-groups{background:transparent;color:#08695f;font-weight:600;padding:4px}
-.co-list .grid{border:1px solid #dbe3ed;border-radius:14px;max-height:78vh;overflow:auto}
-.co-list table{width:100%;min-width:1080px;table-layout:fixed;border-collapse:separate;border-spacing:0}
+.co-list .grid{border:1px solid #dbe3ed;border-radius:14px;max-height:94vh;overflow:auto}
+.co-list table{width:100%;min-width:1210px;table-layout:fixed;border-collapse:separate;border-spacing:0}
 .co-list thead th{background:#503659;color:white;position:sticky;top:0;z-index:2}
-.co-list thead th:first-child{width:112px}
-.co-list thead th:nth-child(2){width:20%}
-.co-list thead th:nth-child(3){width:8%}
-.co-list thead th:nth-last-child(4){width:18%}
-.co-list thead th:nth-last-child(2){width:11%}
-.co-list :is(th,td){padding:12px;overflow-wrap:anywhere;vertical-align:middle;text-align:left}
+.co-list thead th:first-child{width:106px}
+.co-list thead th:nth-child(2){width:17%}
+.co-list thead th:nth-child(3){width:7%}
+.co-list thead th:nth-last-child(5){width:158px}
+.co-list thead th:nth-last-child(4){width:145px}
+.co-list thead th:nth-last-child(3){width:135px}
+.co-list thead th:last-child{width:127px}
+.co-list thead th:nth-last-child(2){width:106px}
+.co-list :is(th,td){padding:8px 9px;overflow-wrap:anywhere;vertical-align:middle;text-align:left}
 .co-list tbody th{padding:0}
 .co-list .group-title{background:#e7f4f1;padding:12px 14px;border-left:4px solid #17776f;color:#154d49;width:100%;text-align:left}
 .co-list .group-title:hover{background:#d6eee9}
@@ -59,4 +62,35 @@
  .co-list label:first-of-type{flex-basis:100%}
  .co-list .group-title{justify-content:flex-start}
  .co-list .group-title strong{margin-right:0}
+}
+
+.co-list .report-note span{margin-right:auto}
+.co-list #focus-grid{padding:7px 12px;border-radius:8px;background:#513859;color:white;font-weight:600}
+.co-list .grid:focus-visible{outline:2px solid #137971;outline-offset:2px}
+.co-list thead th{padding-block:12px;white-space:nowrap;font-size:13px}
+.co-list td{font-size:13px;line-height:1.35}
+.co-list td:is([data-label="Date"],[data-label="Qty"]){font-variant-numeric:tabular-nums}
+.co-list td[data-label="Qty"]{font-weight:700;color:#09655f}
+.co-list td:is([data-label="Order"],[data-label="Batch"]) a{display:inline-block;white-space:nowrap;font-size:12px;font-weight:650;letter-spacing:.01em;font-variant-numeric:tabular-nums}
+.co-list td[data-label="Batch"] a{background:#eeebfa;color:#56388a;border-radius:6px;padding:4px 6px}
+.co-list small:empty{display:none}
+.co-list .group-title{padding:8px 12px}
+.co-list[data-group="customer"] .group-title{background:#eeebfa;color:#50376e;border-color:#7352a0}
+.co-list[data-group="customer"] .group-title:hover{background:#e5def7}
+.co-list .group-title span{font-size:13px}
+.co-list .group-title b{font-size:13px}
+@media screen{
+ body:has(.co-list.table-focus){overflow:hidden}
+ .page_content .ca.co-list.table-focus{position:fixed;inset:0;z-index:1100;width:100%;max-width:none;margin:0;padding:10px;display:flex;flex-direction:column;background:white}
+ .co-list.table-focus>:not(.grid,.report-note){display:none}
+ .co-list.table-focus .report-note{margin:0 0 8px}
+ .co-list.table-focus .grid{flex:1;min-height:0;max-height:none}
+}
+@media(max-width:700px){
+ .co-list .report-note span{flex-basis:100%}
+ .co-list tbody .group-title strong{font-size:13px}
+}
+@media print{
+ .co-list .grid{max-height:none;overflow:visible}
+ .co-list .report-note{display:none}
 }
