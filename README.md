@@ -212,6 +212,18 @@ bench doctor
 
 Expect `checks_passed` to be true, an empty findings list and two passing tests. Review scheduler and worker status. If a Python import is missing, check the bench interpreter and the dependency installation output. If Tesseract cannot find English, verify `tesseract --list-langs` as the worker user. See the [deployment checklist](docs/DEPLOYMENT.md) for staging and rollback.
 
+### Check optional integrations
+
+Run this read-only check after configuring the client site. It lists mailbox and alert counts and setup issues by store voucher. It makes no remote calls and never prints account keys.
+
+```bash
+bench --site site1.local execute commerce_studio_360.release_check.integrations
+```
+
+For direct previews, use the exact marketplace names **TikTok Shop**, **Temu** or **WooCommerce**. Confirm store identity before correcting an existing record. Follow the [private connection guide](docs/MARKETPLACES.md) and verify a merchant-authorized order before enabling any scheduling. File imports work independently.
+
+For email intake, use an approved separate sender and a synthetic CSV. After the incoming sync, check **Order Center → Import orders → From email** and compare the preview with the attachment. Frappe skips new, non-reply messages from the receiving mailbox itself.
+
 ## Trace uploaded orders
 
 When a customer saves a private file, **Upload and extract** shows its pending batch number and upload receipt. Each distinct file keeps that batch through submission and order review. Selecting a local file alone does not send it to the server. An identical upload points to the original batch.

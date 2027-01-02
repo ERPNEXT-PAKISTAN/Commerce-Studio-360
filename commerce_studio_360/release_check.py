@@ -110,3 +110,69 @@ def run():
 		if not Path("assets", "commerce_studio_360", "js", asset).is_file():
 			gaps.append(f"Missing public asset {asset}")
 	return {"checks_passed": not gaps, "findings": gaps}
+
+
+def store_setup(store, connections):
+	"""Report setup only. Do not call remote APIs or return private settings."""
+	platform = (store.marketplace or "").strip().lower()
+	keys = {
+		"woocommerce": ("url", "key", "secret"),
+		"tiktok shop": ("app_key", "app_secret", "shop_cipher", "access_token"),
+		"temu": ("app_key", "app_secret", "access_token", "region", "unshipped_status"),
+	}
+	if platform not in keys:
+		return {
+			"tiktok": "Confirm marketplace name: TikTok Shop",
+			"temo": "Confirm marketplace name: Temu",
+		}.get(platform, "No direct connector. Use file import or authenticated order intake.")
+	if not all([store.external_account_id, store.reseller, store.company, store.currency]):
+		return "Check external account ID, reseller, company and currency."
+	config = connections.get(store.name)
+	if not isinstance(config, dict):
+		return "Missing private store connection."
+	if any(config.get(k) != store.get(k) for k in ("company", "reseller", "external_account_id")):
+		return "Check private account binding."
+	if platform != "woocommerce" and config.get("platform") != platform:
+		return "Check private platform binding."
+	if any(not str(config.get(k, "")).strip() or config.get(k) is None for k in keys[platform]):
+		return "Incomplete private connection."
+	if platform == "temu" and config["region"] not in ("eu", "us", "global"):
+		return "Check Temu region."
+	return "Settings present. Verify with an authorized shop preview."
+
+
+def integrations():
+	"""Optional setup inventory for the bench owner. No email or network calls."""
+	import json
+
+	frappe.only_for("System Manager")
+	path = Path(frappe.get_site_path("private", "marketplaces.json"))
+	config = {}
+	state = "Missing"
+	if path.is_file():
+		state = "Restrict permissions to 0600"
+		if not path.stat().st_mode & 0o077:
+			try:
+				data = json.loads(path.read_text())
+				if isinstance(data, dict):
+					config = data
+					state = "Present"
+				else:
+					state = "Expected a JSON object"
+			except ValueError, OSError:
+				state = "Unreadable or invalid JSON"
+	stores = frappe.get_list(
+		"Commerce Store",
+		filters={"enabled": 1},
+		fields=["name", "marketplace", "external_account_id", "reseller", "company", "currency"],
+		limit_page_length=0,
+	)
+	return {
+		"incoming_mailboxes": frappe.db.count("Email Account", {"enable_incoming": 1}),
+		"default_outgoing_mailboxes": frappe.db.count(
+			"Email Account", {"enable_outgoing": 1, "default_outgoing": 1}
+		),
+		"enabled_customer_alerts": frappe.db.count("Commerce Customer Alert", {"enabled": 1}),
+		"private_connections_file": state,
+		"store_checks": {row.name: store_setup(row, config) for row in stores},
+	}
