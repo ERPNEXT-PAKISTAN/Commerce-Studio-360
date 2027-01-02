@@ -237,7 +237,12 @@ def mark_order_ready_for_draft(order_name: str, modified: str | None = None):
     if not order.identity_verified:
         frappe.throw('Compare External Order ID with the source, check External Order ID Verified and save')
     # Rebuild missing legacy identity keys and check duplicates before approval.
+    # Manual validation needs the saved rows so pricing preserves reviewed overrides.
+    order.load_doc_before_save(raise_exception=True)
+    reviewed_rates = [row.wholesale_rate for row in order.items]
     order.validate()
+    if reviewed_rates != [row.wholesale_rate for row in order.items]:
+        frappe.throw("Prices changed. Review the updated rates before approval.")
     if not order.identity_key:
         frappe.throw('Complete Customer, Company, Marketplace and External Order ID before approval')
     if not order.customer or not order.company or not order.marketplace:

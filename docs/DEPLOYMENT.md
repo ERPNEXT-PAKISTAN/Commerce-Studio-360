@@ -47,3 +47,14 @@ matching database and file backups in isolation before any approved cutover.
 ## Check spreadsheet preview
 
 Download [client-preview.csv](client-preview.csv). In Commerce Import Center, select a Customer, leave Store blank and preview the file. Expect two orders with three item rows and four units total. DEMO-A has three units and DEMO-B has one. Unmapped demo SKUs are expected. Stop at preview and discard the sample without staging it.
+
+## Isolated acceptance checks for approval and fulfilment
+
+Use a disposable staging database, private files and isolated queues with outbound email, integrations and scheduling disabled. Use synthetic orders. Never submit test vouchers on a client company.
+
+1. Upload a two-order CSV from a linked portal user. Repeat the same file under another filename. Confirm the duplicate points to the original batch and the order count stays at two. Verify a second reseller cannot open the receipt or see its vouchers.
+2. Use an already mapped item with a catalog rate of 600. Enter a reviewed wholesale rate of 100 for two units without changing the item or price list. Finalize and create the draft. Confirm the approved order and draft both retain 100. A changed price during approval must stop approval for review.
+3. Submit the Sales Order, attach a synthetic courier PDF, confirm printing, scan both units, submit the Delivery Note and confirm handover. Verify stock ledger quantity −2. Submit the invoice and payment. Check that invoice and payment debits equal credits, the balance is zero and the order shows Complete.
+4. Return one unit for credit. Submit the return and credit note using the original rate. Refund the credit and check the claim shows Refund recorded. Cancel the refund and verify the credit reopens. Exchange the second unit and confirm the replacement order is free. Check the courier recovery log separately from financial postings.
+5. Cancel an independent submitted Sales Order before dispatch. Confirm that the next action opens the linked order and does not allow dispatch.
+6. Select a private CSV attachment on a received Communication and preview its orders. Verify live inbound mail, outbound notifications, physical printing and authenticated marketplace operations separately with the client.
